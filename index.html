@@ -671,11 +671,11 @@ body[data-cosmetic-cursor="marked-chibi-pointer"],.reward-preview[data-preview="
 .imd-import-dialog form .button{justify-self:start}
 .imd-import-dialog .imd-import-success{color:var(--ink);font-weight:650;margin:0}
 
-body[data-study-block="obgyn"]{--ink:#302843;--muted:#635674;--dark:#563873;--green:#6a477f;--line:#e5dced;--paper:#f9f5fb;--ob-canvas:#f7f3fa;--ob-panel:#fff;--ob-tint:#f0e7f7;--ob-strong:#e6d8f0;--ob-edge:#ded0e9;--ob-accent:#653f7c;background:var(--ob-canvas)}
+body[data-study-block="obgyn"]{--ink:#302843;--muted:#635674;--dark:#563873;--green:#6a477f;--line:#e5dced;--paper:#f9f5fb;--ob-canvas:#f7f3fa;--ob-panel:#fff;--ob-tint:#f0e7f7;--ob-strong:#e6d8f0;--ob-edge:#ded0e9;--ob-accent:#653f7c;--ob-action:#563873;--ob-good-bg:#e8faf0;--ob-good-ink:#115337;--ob-good-edge:#4a9868;--ob-bad-bg:#fff0f1;--ob-bad-ink:#8a2034;--ob-bad-edge:#c58176;background:var(--ob-canvas)}
 body[data-study-block="obgyn"] :is(.top,#sync-status:not(:empty)){background:var(--ob-panel)}
 .study-full[data-study-block="obgyn"] .study-content{overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:contain;scrollbar-gutter:stable}
 .study-full[data-study-block="obgyn"] .study-content:focus-visible{outline:2px solid var(--ob-accent);outline-offset:-2px}
-:root[data-theme="dark"] body[data-study-block="obgyn"]{--theme-canvas:#1b1622;--theme-header:#241c2c;--theme-panel:#2a2134;--theme-tint:#372943;--theme-strong:#493458;--theme-edge:#5d486d;--theme-accent:#e1baf7;--theme-action:#573668;--ob-canvas:var(--theme-canvas);--ob-panel:var(--theme-panel);--ob-tint:var(--theme-tint);--ob-strong:var(--theme-strong);--ob-edge:var(--theme-edge);--ob-accent:var(--theme-accent)}
+:root[data-theme="dark"] body[data-study-block="obgyn"]{--ink:#f3eaf9;--muted:#c8bad4;--theme-canvas:#1b1622;--theme-header:#241c2c;--theme-panel:#2a2134;--theme-tint:#372943;--theme-strong:#493458;--theme-edge:#5d486d;--theme-accent:#e1baf7;--theme-action:#573668;--ob-canvas:var(--theme-canvas);--ob-panel:var(--theme-panel);--ob-tint:var(--theme-tint);--ob-strong:var(--theme-strong);--ob-edge:var(--theme-edge);--ob-accent:var(--theme-accent);--ob-action:var(--theme-action);--ob-good-bg:var(--theme-good-bg);--ob-good-ink:var(--theme-good);--ob-good-edge:var(--theme-good-line);--ob-bad-bg:var(--theme-bad-bg);--ob-bad-ink:var(--theme-bad);--ob-bad-edge:var(--theme-bad-line)}
 .ob-wrap{max-width:1240px;margin:auto;padding:24px clamp(14px,3vw,44px) 60px;display:grid;gap:18px;min-width:0}
 .ob-head,.ob-box{padding:clamp(16px,3vw,29px);border:1px solid var(--ob-edge);border-radius:17px;min-width:0}
 .ob-head{background:var(--ob-tint);display:grid;justify-items:start;gap:.7rem}
@@ -812,8 +812,8 @@ body[data-study-block="obgyn"] :is(.top,#sync-status:not(:empty)){background:var
 .ob-quiz-option b{display:grid;place-items:center;width:25px;height:25px;flex:none;border-radius:6px;background:color-mix(in srgb,#ae75be 16%,var(--paper));font-size:.8rem}
 .ob-quiz-option small{margin-left:auto;text-align:right;font-size:.72rem;flex:none}
 .ob-quiz-option:disabled{opacity:1;cursor:default}
-.ob-quiz-option.is-correct,.ob-quiz-feedback.is-correct{background:color-mix(in srgb,#398661 19%,var(--paper));border-color:#4e9475}
-.ob-quiz-option.is-incorrect,.ob-quiz-feedback.is-incorrect{background:color-mix(in srgb,#bf5865 17%,var(--paper));border-color:#bd6175}
+.ob-quiz-option.is-correct,.ob-quiz-feedback.is-correct{background:var(--ob-good-bg);color:var(--ob-good-ink);border-color:var(--ob-good-edge)}
+.ob-quiz-option.is-incorrect,.ob-quiz-feedback.is-incorrect{background:var(--ob-bad-bg);color:var(--ob-bad-ink);border-color:var(--ob-bad-edge)}
 .ob-quiz-form{display:grid;gap:10px}
 .ob-quiz-answer-label{display:grid;gap:5px;font-weight:700}
 .ob-quiz-form textarea{resize:vertical;min-height:108px;line-height:1.5;font-weight:400}
@@ -828,6 +828,54 @@ body[data-study-block="obgyn"] :is(.top,#sync-status:not(:empty)){background:var
 .ob-quiz-retry h2{font-size:1.03rem;margin:5px 0 8px}
 .ob-quiz-retry .ob-quiz-nav{margin-bottom:0}
 @media(max-width:540px){.ob-quiz-mode-grid{grid-template-columns:1fr}.ob-quiz-mode{min-height:97px}.ob-quiz-option{gap:7px;padding:9px}.ob-quiz-option small{flex:none;max-width:6em;white-space:normal}}
+
+/* OBGYN MCQs use the same lavender surfaces and accents as OSCE and SAQ.
+   Only score feedback keeps green/red for meaning. Other blocks use their own palette. */
+body[data-study-block="obgyn"] .study-content{background:var(--ob-canvas)}
+body[data-study-block="obgyn"] .ambmc{
+ --ambmc-brand:var(--ob-accent);
+ --ambmc-detail:var(--muted);
+ --ambmc-line:var(--ob-edge);
+ --ambmc-feedback-teal:var(--ob-accent)
+}
+body[data-study-block="obgyn"] .ambmc :is(.ambmc-card,.ambmc-stat,.ambmc-topic-card,.ambmc-review-card,.ambmc-number,.ambmc-topic-search,select,input[type=number],.ambmc-hide-toggle){
+ background:var(--ob-panel);border-color:var(--ob-edge);color:var(--ink)
+}
+body[data-study-block="obgyn"] .ambmc :is(.ambmc-board-bar,.ambmc-meter,.ambmc-note,.ambmc-feedback,.ambmc-confirm,.ambmc-reset,.ambmc-batch-banner){
+ background:var(--ob-tint);border-color:var(--ob-edge);color:var(--ink)
+}
+body[data-study-block="obgyn"] .ambmc :is(.ambmc-board-title .eyebrow,.ambmc-stat strong,.ambmc-source-panel h2,.ambmc-topic-foot strong,.ambmc-feedback h4,.ambmc-clock){color:var(--ob-accent)}
+body[data-study-block="obgyn"] .ambmc :is(.ambmc-source-meta,.ambmc-source-detail,.ambmc-text-button,.ambmc-feedback-caption,.ambmc-topic-meta,.ambmc-stat span,.ambmc-hide-toggle){color:var(--muted)}
+body[data-study-block="obgyn"] .ambmc .ambmc-feedback .ambmc-key-answer{color:var(--ink)}
+body[data-study-block="obgyn"] .ambmc :is(.ambmc-count,.ambmc-source-pill,.ambmc-option:not(.ambmc-correct,.ambmc-missed) .ambmc-letter){
+ background:var(--ob-strong);color:var(--ink)
+}
+body[data-study-block="obgyn"] .ambmc .ambmc-feedback .ambmc-chosen-neutral,
+body[data-study-block="obgyn"] .ambmc .ambmc-option-shell .ambmc-option:not(.ambmc-correct,.ambmc-missed){background:var(--paper);border-color:var(--ob-edge);color:var(--ink)}
+body[data-study-block="obgyn"] .ambmc :is(.ambmc-topic-card,.ambmc-hide-toggle:not(:disabled),.ambmc-number:not(.answered)):hover,
+body[data-study-block="obgyn"] .ambmc .ambmc-option-shell :is(button,label).ambmc-option:not(.ambmc-correct,.ambmc-missed):hover{
+ background:var(--ob-tint);border-color:var(--ob-accent);color:var(--ink)
+}
+body[data-study-block="obgyn"] .ambmc .ambmc-option-shell .ambmc-option:not(.ambmc-correct,.ambmc-missed):has(input:checked){
+ background:var(--ob-strong);border-color:var(--ob-accent)
+}
+body[data-study-block="obgyn"] .ambmc :is(.ambmc-accent,.ambmc-spec-tabs .tab[aria-current="page"]){background:var(--ob-action);border-color:var(--ob-action);color:#fff}
+body[data-study-block="obgyn"] .ambmc .ambmc-missed-button{background:var(--ob-tint);border-color:var(--ob-edge);color:var(--ob-accent)}
+body[data-study-block="obgyn"] .ambmc .ambmc-missed-button:hover{background:var(--ob-strong);border-color:var(--ob-accent)}
+body[data-study-block="obgyn"] .ambmc .ambmc-number[aria-current]{border-color:var(--ob-accent)}
+body[data-study-block="obgyn"] .ambmc .ambmc-topic-progress{background:var(--ob-strong)}
+body[data-study-block="obgyn"] .ambmc .ambmc-topic-progress::-webkit-progress-bar{background:var(--ob-strong)}
+body[data-study-block="obgyn"] .ambmc .ambmc-topic-progress::-webkit-progress-value{background:var(--ob-accent)}
+body[data-study-block="obgyn"] .ambmc .ambmc-topic-progress::-moz-progress-bar{background:var(--ob-accent)}
+body[data-study-block="obgyn"] .ambmc :is(.ambmc-option-shell .ambmc-option.ambmc-correct,.ambmc-number.answered){
+ background:var(--ob-good-bg);color:var(--ob-good-ink);border-color:var(--ob-good-edge)
+}
+body[data-study-block="obgyn"] .ambmc :is(.ambmc-option-shell .ambmc-option.ambmc-missed,.ambmc-feedback .ambmc-chosen-wrong){
+ background:var(--ob-bad-bg);color:var(--ob-bad-ink);border-color:var(--ob-bad-edge)
+}
+body[data-study-block="obgyn"] .ambmc .ambmc-good{color:var(--ob-good-ink)}
+body[data-study-block="obgyn"] .ambmc .ambmc-bad{color:var(--ob-bad-ink)}
+body[data-study-block="obgyn"] :is(.ob-wrap,.ambmc) :focus-visible{outline-color:var(--ob-accent)}
 
 .study-extra-tools{display:flex;align-items:center;gap:7px}
 .study-highlighter{position:relative;flex:none}
