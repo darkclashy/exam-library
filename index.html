@@ -296,6 +296,9 @@ body.study-full .study-content.ambmc-pane{overflow:auto;overscroll-behavior:cont
 
 .ambmc-appearance{margin:8px 0;padding:9px 0;border-top:1px solid var(--line)}
 
+.ambmc-topic-card.is-complete{opacity:.76}
+.ambmc-topic-card.is-complete:hover,.ambmc-topic-card.is-complete:focus-visible{opacity:1}
+
 
 /* The project navigation stays neutral; each full-screen block has its own palette. */
 body[data-study-block="amb"]{
@@ -1577,6 +1580,34 @@ window.studyRewards=(()=>{
 <script>"use strict";
 window.accounts=(()=>{
  const keys=new Set(["imd_osce_missed_q_v1","imd_5th_year_mcq_rebuilt_state_v2","imd_individual_batch_attempts_v1","amb_osce_attempts_v1","amb_mcq_progress_v1","amb_mcq_practice_v1","ped_mcq_progress_v1","ped_mcq_practice_v1","obgyn_osce_quiz_v1","obgyn_mcq_progress_v1","obgyn_mcq_practice_v1"]);
+ // Keep only unsynced MCQ progress in this tab, scoped to the authenticated account.
+ const durableMcqKeys=new Set(["imd_5th_year_mcq_rebuilt_state_v2","imd_individual_batch_attempts_v1","amb_mcq_practice_v1","ped_mcq_practice_v1","obgyn_mcq_practice_v1"]);
+ const mcqInFlight=new Map();
+ const draftKey=(id,key)=>"exam-mcq-pending-v1:"+id+":"+key;
+ function keepMcqDraft(id,key,value,rev){
+  if(!id||!durableMcqKeys.has(key))return;
+  try{
+   const k=draftKey(id,key), inFlight=mcqInFlight.get(k);
+   if(value===undefined)sessionStorage.removeItem(k);
+   else sessionStorage.setItem(k,JSON.stringify({value,rev,...(inFlight?.rev===rev&&inFlight.value!==value?{previous:inFlight.value}:{})}));
+  }catch{}
+ }
+ function recoverMcqDrafts(){
+  if(!user)return;
+  for(const key of durableMcqKeys){
+   try{
+    const draft=JSON.parse(sessionStorage.getItem(draftKey(user.id,key))||"null");
+    if(!draft)continue;
+    const row=records[key]||{};
+    const valid=draft.value===null||typeof draft.value==="string"&&draft.value.length<=850000;
+    const revision=row.rev||0;
+    const ourEarlierSave=Object.hasOwn(draft,"previous")&&draft.rev+1===revision&&row.value===draft.previous;
+    if(!valid||row.value===draft.value||draft.rev!==revision&&!ourEarlierSave){keepMcqDraft(user.id,key,undefined);continue}
+    pending.set(key,draft.value);keepMcqDraft(user.id,key,draft.value,revision);
+   }catch{}
+  }
+  if(pending.size){notify("Saving progress…");queueFlush()}
+ }
  const nav=document.querySelector("#account-nav"),dialog=document.querySelector("#account-dialog"),status=document.querySelector("#sync-status");
  let user=null,records={},pending=new Map(),conflicts=new Set(),busy=null,delay=null,loading,failed=false;
  const bus=typeof BroadcastChannel==="function"?new BroadcastChannel("exam-library-session"+(window.pagesTransport?.active?":pages":"")):null;
@@ -1607,14 +1638,14 @@ window.accounts=(()=>{
      const data=next?await api("progress/read","POST",{}):null;
      if(next&&data.account!==next.id)throw Error("The account changed in another tab. Reload to continue.");
      const progress=data?.records||{};
-     user=next;records=progress;pending.clear();conflicts.clear();failed=false;notify();
+     user=next;records=progress;pending.clear();conflicts.clear();failed=false;notify();recoverMcqDrafts();
    }catch(e){failed=true;notify(e.message,"error")}
    paint();
  }
  async function adopt(res){
    user=res.user;pending.clear();conflicts.clear();records={};failed=false;
    if(user){try{const data=await api("progress/read","POST",{});if(data.account!==user.id)throw Error("The account changed in another tab. Reload to continue.");records=data.records}catch(e){failed=true;notify(e.message,"error")}}
-   if(!failed)notify();paint();announce();bus?.postMessage("session-updated");
+   if(!failed){notify();recoverMcqDrafts()}paint();announce();bus?.postMessage("session-updated");
  }
  async function flush(){
    if(busy)return busy;if(!user||!pending.size||failed)return;
@@ -1622,19 +1653,27 @@ window.accounts=(()=>{
      const who=user.id;let success=true;
      for(const [key,value] of [...pending]){
        if(user?.id!==who)return;
+       const revision=records[key]?.rev||0, journalKey=draftKey(who,key);
+       if(durableMcqKeys.has(key))mcqInFlight.set(journalKey,{value,rev:revision});
        try{
-         const {rev}=await api("progress","PUT",{key,value,rev:records[key]?.rev||0,account:who});
-         records[key]={value,rev};if(pending.get(key)===value)pending.delete(key);
+         const {rev}=await api("progress","PUT",{key,value,rev:revision,account:who});
+         if(user?.id!==who)return;
+         records[key]={value,rev};
+         if(pending.get(key)===value){pending.delete(key);keepMcqDraft(who,key,undefined)}
+         else if(pending.has(key))keepMcqDraft(who,key,pending.get(key),rev);
        }catch(e){
          success=false;
-         if(e.status===409){conflicts.add(key);pending.delete(key)}
+         if(e.status===409){conflicts.add(key);pending.delete(key);keepMcqDraft(who,key,undefined)}
          if([401,403].includes(e.status))failed=true;
          notify(e.message,"error");
-       }
+       }finally{mcqInFlight.delete(journalKey)}
      }
      if(success&&!conflicts.size)notify(pending.size?"Saving progress…":"Progress saved");
    })().finally(()=>{busy=null});
    return busy;
+ }
+ function queueFlush(){
+   clearTimeout(delay);delay=setTimeout(async()=>{await flush();if(pending.size&&!failed&&!conflicts.size)delay=setTimeout(flush,1800)},280)
  }
  function save(key,value){
    if(!keys.has(key)||!(value===null||typeof value==="string"&&value.length<=850000))return;
@@ -1645,7 +1684,7 @@ window.accounts=(()=>{
    }
    if(failed)return;
    if(conflicts.has(key)){notify("This section changed on another device. Reload to continue from its saved progress.","error");return}
-   pending.set(key,value);notify("Saving progress…");clearTimeout(delay);delay=setTimeout(async()=>{await flush();if(pending.size&&!failed&&!conflicts.size)delay=setTimeout(flush,1800)},280)
+   pending.set(key,value);keepMcqDraft(user.id,key,value,records[key]?.rev||0);notify("Saving progress…");queueFlush()
  }
  function snapshot(){
    const out={};
@@ -2740,13 +2779,15 @@ window.ambMcq=(()=>{
  function practiceResult(q,progress){
   if(progress[q.id])return progress[q.id];
   const previous=(q.mergedFrom||[]).map(id=>progress[id]);
-  return previous.includes("wrong")?"wrong":previous.includes("right")?"right":null
+  return previous.includes("wrong")?"wrong":previous.includes("right")?"right":previous.includes("reviewed")?"reviewed":null
  }
  function progressFor(bank,progress){
   let answered=0,correct=0,missed=0;
   for(const q of bank){
-   if(practiceResult(q,progress)==="right"){answered++;correct++}
-   if(practiceResult(q,progress)==="wrong"){answered++;missed++}
+   const result=practiceResult(q,progress);
+   if(["right","wrong","reviewed"].includes(result))answered++;
+   if(result==="right")correct++;
+   if(result==="wrong")missed++;
   }
   return {answered,correct,missed};
  }
@@ -2780,7 +2821,7 @@ window.ambMcq=(()=>{
   title.append(el("span",(cfg.name+" · "+cfg.year).toUpperCase(),"eyebrow"),el("h1","Master MCQ Portal"));
   bar.append(title,right);root.append(bar);
   const stats=el("section",null,"ambmc-stats");stats.setAttribute("aria-label","Your MCQ practice stats");
-  for(const [label,value] of [["Question entries",fmt(bank.length)],["Answered",fmt(total.answered)],["Accuracy",total.answered?Math.round(100*total.correct/total.answered)+"%":"—"],["Missed bank",fmt(total.missed)]]){
+  for(const [label,value] of [["Question entries",fmt(bank.length)],["Answered",fmt(total.answered)],["Accuracy",total.correct+total.missed?Math.round(100*total.correct/(total.correct+total.missed))+"%":"—"],["Missed bank",fmt(total.missed)]]){
    const cell=el("div",null,"ambmc-stat");cell.append(el("span",label),el("strong",value));stats.append(cell)
   }
   const source=el("section",null,"ambmc-card ambmc-source-panel");
@@ -2812,13 +2853,13 @@ window.ambMcq=(()=>{
    const needle=search.value.trim().toLowerCase();grid.replaceChildren();
    for(const g of sorted){
     if(![g.topic,SPECS[g.specialty],...new Set(g.items.map(q=>q.topic))].join(" ").toLowerCase().includes(needle))continue;
-    const n=g.items.length, answered=progressFor(g.items,progress).answered;
-    const card=back(null,nav(ctx,cardRoute(cfg,g)),"ambmc-topic-card");
+    const n=g.items.length, answered=progressFor(g.items,progress).answered, left=n-answered, complete=left===0;
+    const card=back(null,nav(ctx,cardRoute(cfg,g)),"ambmc-topic-card"+(complete?" is-complete":""));
     const meta=el("div",null,"ambmc-topic-meta");
-    meta.append(el("span",systemsAsTopics?"Practice set":SPECS[g.specialty]),el("span",fmt(n)+" Q","ambmc-count"));
+    meta.append(el("span",systemsAsTopics?"Practice set":SPECS[g.specialty]),el("span",(complete?"✓ ":"")+fmt(answered)+"/"+fmt(n)+" Q","ambmc-count"));
     const meter=el("progress",null,"ambmc-topic-progress");meter.max=n;meter.value=answered;meter.setAttribute("aria-label",g.topic+" progress");
     const foot=el("div",null,"ambmc-topic-meta ambmc-topic-foot");
-    foot.append(el("span",answered+"/"+n+" answered"),el("strong",answered&&answered<n?"Continue":answered?"Review":"Start"));
+    foot.append(el("span",complete?"Completed":fmt(left)+" left"),el("strong",complete?"Review":answered?"Continue":"Start"));
     card.append(meta,el("h3",g.topic),meter,foot);grid.append(card);
    }
    if(!grid.childElementCount)grid.append(notice(systemsAsTopics?"No systems match that search.":"No topics match that search."));
@@ -2836,7 +2877,8 @@ window.ambMcq=(()=>{
   const cards=isShortcut?[]:orderedCards(bank,cfg);
   const cardIndex=cards.findIndex(g=>g.specialty===spec&&(systemsAsTopics||g.topic===topic));
   const nextCard=cardIndex<0?null:cards[cardIndex+1];
-  const freshOnly=cfg.id==="obgyn"&&(!isShortcut||spec==="keyed"||spec==="new");
+  const anyInCard=cardIndex>=0&&cards[cardIndex].items.some(q=>!practiceResult(q,progress));
+  const freshOnly=anyInCard||(cfg.id==="obgyn"&&(spec==="keyed"||spec==="new"));
   const qs=bank.filter(q=>{
    if(spec==="new")return Boolean(validKey(q))&&!practiceResult(q,progress);
    if(spec==="solved")return practiceResult(q,progress)==="right";
@@ -2869,6 +2911,7 @@ window.ambMcq=(()=>{
     if(checked)return;
     sel=val;checked=true;
     if(key&&sel){for(const id of q.mergedFrom||[])delete progress[id];progress[q.id]=sel===key?"right":"wrong";store(progress,cfg.practice)}
+    else if(!key&&!practiceResult(q,progress)){progress[q.id]="reviewed";store(progress,cfg.practice)}
     if(key&&sel===key)window.studyRewards?.earn(cfg.id,[{id:q.id,choice:sel}]);
     draw("feedback")
    }
