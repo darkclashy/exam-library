@@ -915,7 +915,9 @@ body[data-study-block="obgyn"] :is(.ob-wrap,.ambmc) :focus-visible{outline-color
 @media(max-width:670px){.study-extra-tools{grid-row:3;grid-column:1/-1;justify-self:start}}
 
 .ask-ai-dialog{width:min(620px,calc(100% - 2rem));max-height:calc(100dvh - 2rem);overflow:auto}
-.ask-ai-dialog label{display:block;font-weight:700;margin:.75rem 0 .35rem}
+.ask-ai-preview-head{display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin:.75rem 0 .35rem}
+.ask-ai-preview-head label{font-weight:700}
+.ask-ai-preview-head button{white-space:nowrap;min-width:7.25rem}
 .ask-ai-dialog textarea{box-sizing:border-box;width:100%;max-height:38dvh;resize:vertical;padding:.75rem;border:1px solid currentColor;border-radius:.65rem;background:transparent;color:inherit;font:inherit;line-height:1.45}
 .ask-ai-links{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.85rem}
 .ask-ai-status{min-height:1.5em;font-size:.9rem;margin-bottom:0}
@@ -2426,7 +2428,7 @@ window.studyAskAI=(()=>{
  const E=(tag,text,cls)=>{const n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n};
  const B=(name,fn)=>{const b=E("button",name,"button secondary");b.type="button";b.addEventListener("click",fn);return b};
  const clean=x=>typeof x==="string"?x.trim():"";
- let dialog,field,status,desktop;
+ let dialog,field,status,desktop,copyButton;
  const desktopBase="claude://claude.ai/new?q=";
  function promptFor(stem,options,hasFigure){
   const q=clean(stem);
@@ -2443,17 +2445,21 @@ window.studyAskAI=(()=>{
  }
  function copyText(){
   const prompt=field.value;
-  const feedback=message=>{if(dialog.open&&field.value===prompt)status.textContent=message};
+  const feedback=(message,copied=false)=>{
+   if(!dialog.open||field.value!==prompt)return;
+   status.textContent=message;
+   copyButton.textContent=copied?"Copied!":"Copy prompt";
+  };
   const fallback=()=>{
    if(!dialog.open||field.value!==prompt)return;
    field.focus();field.select();
    let ok=false;
    try{ok=document.execCommand?.("copy")===true}catch{}
-   feedback(ok?"Copied. Paste the prompt into your AI chat.":"Copy the selected prompt, then paste it into your AI chat.");
+   feedback(ok?"Copied. Paste the prompt into your AI chat.":"Copy the selected prompt, then paste it into your AI chat.",ok);
   };
   try{
    if(navigator.clipboard?.writeText){
-    navigator.clipboard.writeText(prompt).then(()=>feedback("Copied. Paste the prompt into your AI chat."),fallback);
+    navigator.clipboard.writeText(prompt).then(()=>feedback("Copied. Paste the prompt into your AI chat.",true),fallback);
    }else fallback();
   }catch{fallback()}
  }
@@ -2463,7 +2469,10 @@ window.studyAskAI=(()=>{
   const head=E("div",null,"dialog-top"),title=E("h2","Ask AI");title.id="ask-ai-title";
   head.append(title,B("Close",hide));
   const intro=E("p","Claude Desktop opens an unsent draft if the app is installed. For ChatGPT, Gemini, and Claude web, choosing a provider opens its chat and copies the prompt so you can paste it there.");
+  const previewHead=E("div",null,"ask-ai-preview-head");
   const label=E("label","Prompt preview");label.htmlFor="ask-ai-prompt";
+  copyButton=B("Copy prompt",copyText);copyButton.setAttribute("aria-label","Copy prompt");
+  previewHead.append(label,copyButton);
   field=E("textarea");field.id="ask-ai-prompt";field.readOnly=true;field.rows=8;
   const links=E("div",null,"ask-ai-links");
   for(const [label,url] of providers){
@@ -2475,14 +2484,14 @@ window.studyAskAI=(()=>{
   desktop.setAttribute("aria-label","Open an unsent draft in Claude Desktop");
   links.append(desktop);
   status=E("p",null,"ask-ai-status");status.setAttribute("role","status");
-  dialog.append(head,intro,label,field,links,status);
+  dialog.append(head,intro,previewHead,field,links,status);
   dialog.addEventListener("close",()=>{field.value="";status.textContent="";desktop.removeAttribute("href")});
   document.body.append(dialog);
  }
  function show(stem,options,hasFigure=false){
   const prompt=promptFor(stem,options,hasFigure);
   if(!prompt)return;
-  mount();field.value=prompt;status.textContent="";
+  mount();field.value=prompt;status.textContent="";copyButton.textContent="Copy prompt";
   let encoded="";
   try{encoded=encodeURIComponent(prompt)}catch{}
   // Avoid silent truncation in the OS protocol handler. The ordinary web route preserves the full prompt.
