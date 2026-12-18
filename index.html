@@ -1386,26 +1386,46 @@ window.studyRewards=(()=>{
   pendingLoad=true;
   return op(async()=>{
    if(stamp!==epoch)return;
-   try{const res=await request("?giftUi=1");if(stamp!==epoch)return;({wallet,catalog,rules}=res);message="";noticeAvailable=res.privateNotice===true;paint();maybePrivateNotice()}
+   try{const res=await request("?giftUi=2");if(stamp!==epoch)return;({wallet,catalog,rules}=res);message="";noticeAvailable=res.privateNotice===true;paint();maybePrivateNotice()}
    catch(e){if(stamp===epoch)message=e.message}
    finally{if(stamp===epoch){pendingLoad=false;if(modal.open)draw()}}
   })
  }
- function celebrate(dialog){
+ function celebrate(dialog,burst){
   if(window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches)return;
   const shell=el("div",null,"account-reward-confetti");shell.setAttribute("aria-hidden","true");
   const palette=["#e77b37","#efaf40","#b75170","#429b87","#6c6fc5"];
-  for(let i=0;i<26;i++){
+  for(let i=0;i<(burst?84:26);i++){
    const piece=el("span");
    piece.style.setProperty("--x",((i*29)%101)+"%");
    piece.style.setProperty("--drift",((i*37)%128-64)+"px");
    piece.style.setProperty("--spin",(210+(i*97)%420)+"deg");
-   piece.style.setProperty("--wait",((i%9)*34)+"ms");
+   piece.style.setProperty("--wait",((i%(burst?19:9))*35)+"ms");
    piece.style.setProperty("--confetti",palette[i%palette.length]);
    shell.append(piece);
   }
   dialog.append(shell);
-  setTimeout(()=>shell.remove(),1830);
+  setTimeout(()=>shell.remove(),burst?2200:1830);
+ }
+ async function playGiftChime(manual=false){
+  const Audio=window.AudioContext||window.webkitAudioContext;
+  if(!Audio)return;
+  let context;
+  try{
+   context=new Audio();
+   if(context.state!=="running"&&manual)await context.resume();
+   if(context.state!=="running"){await context.close();return}
+   const t=context.currentTime;
+   [523.25,659.25,783.99,1046.5,1318.51].forEach((frequency,i)=>{
+    const osc=context.createOscillator(), gain=context.createGain(), start=t+.015+i*.105;
+    osc.type="sine";osc.frequency.value=frequency;
+    gain.gain.setValueAtTime(.0001,start);
+    gain.gain.exponentialRampToValueAtTime(.12,start+.025);
+    gain.gain.exponentialRampToValueAtTime(.0001,start+.30);
+    osc.connect(gain);gain.connect(context.destination);osc.start(start);osc.stop(start+.32);
+   });
+   setTimeout(()=>context.close().catch(()=>{}),850);
+  }catch{if(context&&context.state!=="closed")context.close().catch(()=>{})}
  }
  function maybePrivateNotice(){
   const who=owner,stamp=epoch;
@@ -1415,9 +1435,9 @@ window.studyRewards=(()=>{
    if(stamp!==epoch)return;
    try{
     if(document.hidden||document.querySelector("dialog[open]"))return;
-    const {notice}=await request("/notice",{account:who,tz:zone,giftUi:true});
+    const {notice,more}=await request("/notice",{account:who,tz:zone,giftUi:true,giftEffects:true});
     if(stamp!==epoch)return;
-    noticeAvailable=false;
+    noticeAvailable=more===true;
     if(!notice||typeof notice.title!=="string"||typeof notice.message!=="string")return;
     const icon=el("span","✦","account-reward-mark");icon.setAttribute("aria-hidden","true");
     const title=el("h2",notice.title);title.id="account-reward-title";
@@ -1426,7 +1446,7 @@ window.studyRewards=(()=>{
     const unlocked=Array.isArray(notice.unlocked)?notice.unlocked.filter(item=>item&&typeof item.name==="string"&&/^[a-z0-9-]{1,48}$/.test(item.id)).slice(0,6):[];
     const content=[icon,title,message];
     if(unlocked.length){
-     const list=el("ul",null,"account-gift-list");list.setAttribute("aria-label","Unlocked cursors");
+     const list=el("ul",null,"account-gift-list");list.setAttribute("aria-label","Unlocked items");
      for(const item of unlocked){
       const slot=el("li"),swatch=el("span",null,"reward-preview");swatch.dataset.preview=item.id;
       swatch.setAttribute("aria-hidden","true");
@@ -1434,9 +1454,13 @@ window.studyRewards=(()=>{
      }
      content.push(list);
     }
+    if(notice.chime===true&& (window.AudioContext||window.webkitAudioContext)){
+     content.push(btn("Play celebration sound",()=>void playGiftChime(true)));
+    }
     privateModal.replaceChildren(...content,dismiss);
-    if(notice.confetti===true)celebrate(privateModal);
+    if(notice.confetti===true)celebrate(privateModal,notice.confettiBurst===true);
     privateModal.showModal();dismiss.focus();
+    if(notice.chime===true)void playGiftChime();
    }catch{}finally{if(stamp===epoch)noticePending=false}
   });
  }
