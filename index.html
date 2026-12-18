@@ -2457,6 +2457,14 @@ window.ambMcq=(()=>{
   const pg=Number(q.page), targetPage=Number(q.sourcePage)||pg;
   return external(pg>0?"View original PDF · p. "+pg:"View original PDF",(q.sourcePdf||CONFIG.amb.pdf)+(targetPage>0?"#page="+targetPage:""))
  }
+ function lectureSource(q){
+  const source=q.lecture;
+  if(source?.status==="unmatched")return el("span","Not in the lecture slides","ambmc-source-pill");
+  if(source?.status!=="matched")return null;
+  const {page,part,local}=source;
+  if(!Number.isInteger(page)||page<1||page>2181||!Number.isInteger(part)||part<1||part>6||!Number.isInteger(local)||local<1||local>64)return null;
+  return external("Lecture slide · PDF p. "+page,"/obgyn-lecture-slides/part-"+String(part).padStart(2,"0")+".pdf#page="+local);
+ }
  function imageSet(q){
   if(!Array.isArray(q.images)||!q.images.length)return null;
   const wrap=el("div",null,"ambmc-images");
@@ -2534,6 +2542,8 @@ window.ambMcq=(()=>{
   }
   n.append(el("p","Student exam-recall key, not a clinically validated answer bank.","ambmc-feedback-caption"));
   const actions=controls(sourceLink(q));
+  const lecture=lectureSource(q);if(lecture)actions.append(lecture);
+  if(q.lecture?.conflict)n.append(notice("The lecture slide and the recall key disagree. The original recall key is shown above."));
   if(q.answerPdf&&q.answerSourcePage&&q.answerPage!==q.page)actions.append(external("PDF answer · p. "+q.answerPage,q.answerPdf+"#page="+q.answerSourcePage));
   if(q.reviewReference?.url?.startsWith("https://"))actions.append(external(q.reviewReference.label,q.reviewReference.url));
   if(retry)actions.append(btn("Retry question",retry));n.append(actions);return n
