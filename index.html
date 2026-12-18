@@ -817,6 +817,28 @@ body[data-study-block="obgyn"] :is(.top,#sync-status:not(:empty)){background:var
 .ob-quiz-retry .ob-quiz-nav{margin-bottom:0}
 @media(max-width:540px){.ob-quiz-mode-grid{grid-template-columns:1fr}.ob-quiz-mode{min-height:97px}.ob-quiz-option{gap:7px;padding:9px}.ob-quiz-option small{flex:none;max-width:6em;white-space:normal}}
 
+.study-extra-tools{display:flex;align-items:center;gap:7px}
+.study-highlighter{position:relative;flex:none}
+.study-highlight-toggle{display:flex;gap:6px;align-items:center;cursor:pointer;list-style:none}
+.study-highlight-toggle::-webkit-details-marker{display:none}
+.study-highlight-dot{display:inline-block;width:.72rem;height:.72rem;border:1px solid currentColor;border-radius:50%;background:#fff9}
+.study-highlighter[data-mode="yellow"] .study-highlight-dot{background:#ffdc65;border-color:#876719}
+.study-highlighter[data-mode="red"] .study-highlight-dot{background:#ff9c99;border-color:#944a46}
+.study-highlight-menu{position:absolute;z-index:40;top:calc(100% + 6px);left:0;width:max-content;max-width:min(80vw,240px);padding:10px;border:1px solid var(--line,#cdd7d2);background:var(--paper,#fff);color:var(--ink,#192c26);border-radius:12px;box-shadow:0 8px 22px #0002}
+.study-highlight-menu p{margin:0 0 8px;font-size:.83rem;line-height:1.35}
+.study-highlight-colors{display:flex;gap:5px;margin-bottom:7px}
+.study-highlight-action{border:1px solid var(--line,#adbeb7);border-radius:7px;background:transparent;color:inherit;font:inherit;font-size:.83rem;font-weight:700;padding:4px 7px;min-height:32px;cursor:pointer}
+.study-highlight-action[data-tint="yellow"]{background:#ffe085;color:#291e0f}
+.study-highlight-action[data-tint="red"]{background:#ffaca7;color:#321917}
+.study-highlight-action[aria-pressed="true"]{outline:2px solid currentColor;outline-offset:-3px}
+.study-highlight-action:focus-visible,.study-highlight-toggle:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.study-highlight-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+[data-highlightable-question]{user-select:text;-webkit-user-select:text}
+[data-highlight-mode="yellow"],[data-highlight-mode="red"]{cursor:text!important}
+[data-highlightable-question] mark.question-highlight-mark{background:#ffe085;color:#291e0f;border-radius:.15em;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+[data-highlightable-question] mark.question-highlight-mark[data-highlight-color="red"]{background:#ffaca7;color:#321917}
+@media(max-width:670px){.study-extra-tools{grid-row:3;grid-column:1/-1;justify-self:start}}
+
 #pages-file-open[hidden],#imd-lecture-open[hidden],#imd-lecture-embedded[hidden]{display:none!important}</style><link rel="icon" type="image/svg+xml" sizes="any" href="./favicon.svg?v=blue-tiles-1"></head>
 <body data-library-access="checking">
 <section id="library-gate" class="library-gate" aria-labelledby="library-gate-title">
@@ -2153,6 +2175,165 @@ window.ambNotes=(()=>{
 })();
 </script>
 <script>"use strict";
+window.questionHighlighter=(()=>{
+ let active=null,observer=null,mode="off";
+ const palette={yellow:"Yellow",red:"Red",off:"Off"};
+ const make=(tag,text,cls)=>{
+  const n=document.createElement(tag);
+  if(text)n.textContent=text;
+  if(cls)n.className=cls;
+  return n;
+ };
+ const validRange=(stem,range)=>Boolean(range&&!range.collapsed&&stem.contains(range.startContainer)&&stem.contains(range.endContainer)&&range.toString().trim());
+ function selected(card){
+  const selection=document.getSelection();
+  if(!selection||selection.rangeCount!==1)return null;
+  const range=selection.getRangeAt(0);
+  if(!validRange(card.stem,range))return null;
+  const prefix=document.createRange();
+  prefix.selectNodeContents(card.stem);
+  prefix.setEnd(range.startContainer,range.startOffset);
+  const start=prefix.toString().length;
+  prefix.setEnd(range.endContainer,range.endOffset);
+  const end=prefix.toString().length;
+  return end>start?[start,end]:null;
+ }
+ function repaint(ranges,start,end,color){
+  const next=ranges.flatMap(([lo,hi,tint])=>hi<=start||lo>=end?[[lo,hi,tint]]:
+   [...(lo<start?[[lo,start,tint]]:[]),...(hi>end?[[end,hi,tint]]:[])]);
+  next.push([start,end,color]);next.sort((a,b)=>a[0]-b[0]);
+  const merged=[];
+  for(const item of next){
+   const last=merged.at(-1);
+   if(last&&last[1]===item[0]&&last[2]===item[2])last[1]=item[1];
+   else merged.push(item);
+  }
+  return merged;
+ }
+ function draw(card){
+  const text=card.stem.textContent, nodes=[], n=text.length;
+  let at=0;
+  for(const [start,end,color] of card.ranges){
+   if(start>=n)break;
+   if(start>at)nodes.push(document.createTextNode(text.slice(at,start)));
+   const mark=make("mark",text.slice(start,Math.min(end,n)),"question-highlight-mark");
+   mark.dataset.highlightColor=color;nodes.push(mark);
+   at=end;
+  }
+  if(at<n)nodes.push(document.createTextNode(text.slice(at)));
+  card.stem.replaceChildren(...nodes);
+ }
+ function wipeSelection(card){
+  const sel=document.getSelection();
+  if(sel?.rangeCount===1&&validRange(card.stem,sel.getRangeAt(0)))sel.removeAllRanges();
+ }
+ function commit(card,pending=false){
+  if(active!==card||mode==="off"||!card.stem.isConnected)return;
+  const selectedRange=selected(card),sel=document.getSelection();
+  const hit=selectedRange||(pending&&(!sel||sel.isCollapsed)?card.pending:null);
+  if(!hit)return;
+  const next=repaint(card.ranges,hit[0],hit[1],mode);
+  card.pending=null;
+  if(next.length>72)return;
+  card.ranges=next;wipeSelection(card);draw(card);
+ }
+ function cancel(card){clearTimeout(card.timer);card.timer=null}
+ function reset(){
+  if(!active)return;
+  const old=active;active=null;cancel(old);old.pending=null;
+  if(old.stem.isConnected){
+   wipeSelection(old);
+   if(old.ranges.length){old.ranges=[];draw(old);}
+   old.stem.removeAttribute("data-highlightable-question");
+   old.stem.removeAttribute("data-highlight-mode");
+  }
+ }
+ function command(action,value){
+  const card=active;
+  if(action==="mode"&&Object.hasOwn(palette,value)){
+   mode=value;
+   if(card){card.stem.dataset.highlightMode=mode;cancel(card);if(mode!=="off")commit(card,true);}
+  }else if(action==="clear"&&card){
+   cancel(card);wipeSelection(card);card.pending=null;card.ranges=[];draw(card);
+  }
+ }
+ function install(){
+  if(observer)return;
+  observer=new MutationObserver(()=>{if(active&&!active.stem.isConnected)reset()});
+  observer.observe(document.documentElement,{childList:true,subtree:true});
+  document.addEventListener("selectionchange",()=>{
+   const card=active;
+   if(!card||!card.stem.isConnected)return;
+   const hit=selected(card);cancel(card);
+   if(hit){
+    card.pending=hit;
+    if(mode!=="off"&&!card.drag)card.timer=setTimeout(()=>commit(card),420);
+   }else if(document.getSelection()?.isCollapsed===false)card.pending=null;
+  });
+  document.addEventListener("pointerdown",e=>{
+   const card=active;
+   if(!card)return;
+   if(e.target.closest?.(".study-highlighter"))return;
+   card.drag=card.stem.contains(e.target);card.pending=null;cancel(card);
+  });
+  document.addEventListener("pointerup",e=>{
+   const card=active;if(!card||!card.drag)return;
+   card.drag=false;cancel(card);
+   if(mode!=="off"&&e.pointerType!=="touch")card.timer=setTimeout(()=>commit(card),0);
+   else if(mode!=="off")card.timer=setTimeout(()=>commit(card),420);
+  });
+  document.addEventListener("pointercancel",()=>{if(active)active.drag=false});
+ }
+ function attach(stem,scope,key){
+  if(!stem?.parentElement)return;
+  install();
+  const previous=active,same=previous?.scope===scope&&previous.key===key;
+  if(previous?.stem===stem&&same)return;
+  const ranges=same?previous.ranges:[];
+  reset();
+  const card={stem,scope,key,ranges,pending:null,drag:false,timer:null};
+  active=card;stem.setAttribute("data-highlightable-question","");stem.dataset.highlightMode=mode;
+  if(ranges.length)draw(card);
+ }
+ function toolbar(send){
+  const box=make("details",null,"study-highlighter"),summary=make("summary",null,"button secondary study-highlight-toggle");
+  const marker=make("span",null,"study-highlight-dot");marker.setAttribute("aria-hidden","true");
+  const label=make("span","Highlighter");
+  summary.append(marker,label);summary.setAttribute("aria-label","Highlighter");
+  const menu=make("div",null,"study-highlight-menu"),hint=make("p","Choose a color, then select text in the question.");
+  const status=make("span",null,"study-highlight-sr");status.setAttribute("role","status");
+  const row=make("div",null,"study-highlight-colors");
+  const buttons=[];
+  function paint(){
+   box.dataset.mode=mode;
+   for(const [color,button] of buttons)button.setAttribute("aria-pressed",String(color===mode));
+  }
+  function button(text,fn){
+   const item=make("button",text,"study-highlight-action");item.type="button";item.addEventListener("click",fn);return item;
+  }
+  for(const color of ["yellow","red","off"]){
+   const b=button(palette[color],()=>{
+    command("mode",color);send("mode",color);paint();box.open=false;
+    status.textContent=color==="off"?"Highlighter off.":"Highlighter set to "+palette[color].toLowerCase()+".";
+    summary.focus({preventScroll:true});
+   });
+   b.dataset.tint=color;buttons.push([color,b]);row.append(b);
+  }
+  menu.append(hint,row,button("Clear highlights",()=>{
+   command("clear");send("clear");box.open=false;status.textContent="Highlights cleared.";
+   summary.focus({preventScroll:true});
+  }));
+  box.addEventListener("keydown",e=>{if(e.key==="Escape"&&box.open){e.preventDefault();box.open=false;summary.focus({preventScroll:true});}});
+  box.addEventListener("focusout",e=>{if(e.relatedTarget&&!box.contains(e.relatedTarget))box.open=false;});
+  box.addEventListener("pointerdown",e=>{
+   if(e.target.closest?.("button[data-tint], .study-highlight-action")&&e.pointerType==="mouse")e.preventDefault();
+  });
+  box.append(summary,menu,status);paint();return box;
+ }
+ return Object.freeze({attach,reset,command,toolbar,mode:()=>mode});
+})();
+</script>
+<script>"use strict";
 window.ambMcq=(()=>{
  const SPECS={family:"Family Medicine",emergency:"Emergency",anesthesia:"Anesthesia"};
  const CONFIG={
@@ -2285,7 +2466,7 @@ window.ambMcq=(()=>{
  function changeHidden(hidden,val){
   return hidden.includes(val)?hidden.filter(x=>x!==val):[...hidden,val];
  }
- function question(q,{number,selected,reveal=false,practice=false,hidden=[],onChoose,onToggle,onRetry}={}){
+ function question(q,{number,selected,reveal=false,practice=false,hidden=[],onChoose,onToggle,onRetry,highlight}={}){
   const card=el("article",null,"ambmc-card ambmc-question-card");
   if(number!==undefined)card.append(el("p","Question "+number,"ambmc-kicker"));
   if(practice){
@@ -2299,7 +2480,8 @@ window.ambMcq=(()=>{
   const promptImages=imageSet({images:q.beforeImages,mediaBase:q.mediaBase});if(promptImages)card.append(promptImages);
   const referenceImages=imageSet({images:q.beforeReferenceImages,mediaBase:q.mediaBase});
   if(referenceImages&&(practice||reveal)){const disclosure=el("details",null,"ambmc-source-detail");disclosure.append(el("summary","Show the source figure (includes labels)"),referenceImages);card.append(disclosure)}
-  card.append(el("h2",q.stem||"Question text not recovered","ambmc-stem"));
+  const stem=el("h2",q.stem||"Question text not recovered","ambmc-stem");card.append(stem);
+  if(highlight)window.questionHighlighter?.attach(stem,highlight.scope,highlight.key);
   const images=imageSet(q);if(images)card.append(images);
   if(q.flags?.some(x=>/(?:options? (?:were|was) not recorded|extra options added|options added from the lectures)/i.test(x)))card.append(el("p","The PDF reconstructed some or all of these options.","ambmc-key"));
   if(q.flags?.some(x=>x.startsWith("The recall refers to an image")))card.append(el("p","The source image for this question was not included.","ambmc-key"));
@@ -2485,7 +2667,7 @@ window.ambMcq=(()=>{
    return
   }
   let ix=Math.max(0,qs.findIndex(q=>!practiceResult(q,progress))),sel=null,checked=false,hidden=[];
-  const view=el("div");
+  const view=el("div"),highlightScope={};
   function setFocus(target){
    if(target==="question")scrollToHeading(view);
    if(target==="feedback"){
@@ -2506,8 +2688,8 @@ window.ambMcq=(()=>{
     draw("feedback")
    }
    const clear=()=>{sel=null;checked=false;hidden=[];draw("question")};
-   const card=question(q,{practice:true,selected:sel,reveal:checked,hidden,onChoose:reveal,onRetry:clear,onToggle:val=>{hidden=changeHidden(hidden,val);draw(val)}});
-   const next=btn(ix===qs.length-1?"Start again":"Next question",()=>{ix=(ix+1)%qs.length;clear()},"button secondary");
+   const card=question(q,{highlight:{scope:highlightScope,key:ix},practice:true,selected:sel,reveal:checked,hidden,onChoose:reveal,onRetry:clear,onToggle:val=>{hidden=changeHidden(hidden,val);draw(val)}});
+   const next=btn(ix===qs.length-1?"Start again":"Next question",()=>{window.questionHighlighter?.reset();ix=(ix+1)%qs.length;clear()},"button secondary");
    const jump=btn("Previous",()=>{ix--;clear()});jump.disabled=ix===0;
    const actions=controls(jump);
    if(!key&&!checked)actions.append(btn("View source notes",()=>reveal(null),"button"));
@@ -2549,6 +2731,7 @@ window.ambMcq=(()=>{
   const cfg=ctx.cfg;
   const qs=items.map(row=>itemAt(row,data.questions||{},cfg));
   if(!items.length){root.append(intro(e.title,ctx.mock?"There are no questions in this mock exam yet.":"There are no reconstructed questions for this paper yet."));return}
+  const highlightScope={};
   let attempt=state.exams[e.id], showingReview=false, confirmSubmit=false, timer=null, timerNode=null, reviewFilter="all";
   const getIx=()=>Math.max(0,Math.min(Number(attempt?.index)||0,items.length-1));
   const aliases=items.map((r,i)=>r.number!=null?String(r.number):String(i+1));
@@ -2558,6 +2741,7 @@ window.ambMcq=(()=>{
   }
   function submit(automatic=false){
    if(!attempt||attempt.submitted)return;
+   window.questionHighlighter?.reset();
    attempt.submitted=Date.now();attempt.auto=automatic;confirmSubmit=false;save();
    const earned=qs.flatMap((q,index)=>{const choice=attempt.answers[index];return choice&&choice===validKey(q)?[{index,choice}]:[]});
    window.studyRewards?.earn(cfg.id,earned,e.id);draw(true)
@@ -2593,7 +2777,7 @@ window.ambMcq=(()=>{
    const head=el("div",null,"ambmc-meter");head.append(el("strong",e.title),el("span",`${answered}/${items.length} answered`));
    timerNode=el("span",attempt.deadline?"—":"Untimed","ambmc-clock");timerNode.setAttribute("aria-label","Time remaining");head.append(timerNode);
    const layout=el("div",null,"ambmc-exam-layout"),work=el("div",null,"ambmc-exam-work");
-   const card=question(q,{number:aliases[ix],selected:attempt.answers[ix],hidden:attempt.hidden?.[key]||[],
+   const card=question(q,{highlight:{scope:highlightScope,key:ix},number:aliases[ix],selected:attempt.answers[ix],hidden:attempt.hidden?.[key]||[],
     onChoose:v=>{attempt.answers[ix]=v;save();const meter=head.children[1];meter.textContent=qs.filter((_,i)=>attempt.answers[i]).length+"/"+items.length+" answered";const cell=sidebar.querySelectorAll("button")[ix];if(cell){cell.classList.add("answered");cell.setAttribute("aria-label","Question "+aliases[ix]+", answered"+(attempt.flags[ix]?", flagged":""))}},
     onToggle:v=>{
      attempt.hidden??={};attempt.hidden[key]=changeHidden(attempt.hidden[key]||[],v);
@@ -3505,7 +3689,7 @@ window.obgynQuiz=(()=>{
   function run(set,format,context){
    if(!set.length)return;
    view="run";let i=0,picked=null,feedback=null,variants=[];
-   const results=new Map(),pane=E("section",null,"ob-box ob-quiz-runner");
+   const highlightScope={},results=new Map(),pane=E("section",null,"ob-box ob-quiz-runner");
    function load(n,focus=true){
     i=n;picked=null;feedback=null;const q=set[i];variants=scramble([q.answer,...q.choices]);paint(focus);
    }
@@ -3514,7 +3698,7 @@ window.obgynQuiz=(()=>{
     feedback=found;paint(true);
    }
    function complete(){
-    view="summary";clear();
+    window.questionHighlighter?.reset();view="summary";clear();
     const correct=[...results.values()].filter(r=>r==="correct").length;
     root.append(chapter(context.station?.title||"Missed Questions","Practice complete."));
     root.append(subnav(context.missed?"← Missed Questions":"← "+format.toUpperCase()+" stations",context.missed?BASE+"/missed":BASE+"/"+format,[badge()]));
@@ -3528,7 +3712,7 @@ window.obgynQuiz=(()=>{
     clear();root.append(subnav(context.missed?"← Missed Questions":"← "+format.toUpperCase()+" stations",context.missed?BASE+"/missed":BASE+"/"+format,[badge()]));
     pane.replaceChildren();
     const topline=E("div",null,"ob-quiz-run-meta"), heading=E("h1",q.q), title=E("span","QUESTION "+(i+1)+" / "+set.length+" · "+modes[format],"eyebrow");
-    heading.tabIndex=-1;topline.append(title,E("span",categories[s.category]+" · "+s.title,"ob-quiz-subject"));pane.append(topline,heading);root.append(pane);
+    heading.tabIndex=-1;topline.append(title,E("span",categories[s.category]+" · "+s.title,"ob-quiz-subject"));pane.append(topline,heading);root.append(pane);window.questionHighlighter?.attach(heading,highlightScope,i);
     const form=E("form",null,"ob-quiz-form"), actions=E("div",null,"ob-quiz-nav");
     if(format==="mcq"){
      const options=E("div",null,"ob-quiz-options");
@@ -3984,6 +4168,10 @@ function bridge(initial,channel){
   if(x.type==='study-imd-confirm-result'&&completeImdConfirmation){
    const resolve=completeImdConfirmation;completeImdConfirmation=null;resolve(x.approved===true);return;
   }
+  if(x.type==='study-question-highlight'){
+   window.questionHighlighter?.command(x.action,x.value);
+   return;
+  }
   if(x.type!=="study-reward-appearance")return;
   const apply=()=>{
    document.body.classList.add("reward-frame");
@@ -3994,6 +4182,17 @@ function bridge(initial,channel){
   if(document.body)apply();else addEventListener("DOMContentLoaded",apply,{once:true});
  });
 
+}
+function workspaceHighlight(anki){
+ const toolbar=$("#workspace-tools"), extras=el("div","study-extra-tools");
+ if(anki)extras.append(anki);
+ const highlighter=window.questionHighlighter?.toolbar((action,value)=>{
+  const viewer=activeViewer;
+  if(viewer?.mode==="mcq"&&viewer.account===accounts.identity()&&viewer.frame.isConnected)
+   viewer.frame.contentWindow.postMessage({type:"study-question-highlight",channel:viewer.channel,action,value},"*");
+ });
+ if(highlighter)extras.append(highlighter);
+ if(anki||highlighter)toolbar.append(extras);
 }
 function viewModule(slot,mode){
  const owner=libraryAccount;
@@ -4012,14 +4211,21 @@ function viewModule(slot,mode){
    const policy=`<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'; img-src ${location.origin} data: blob:; media-src data: blob:; connect-src 'none'; frame-src 'none'; form-action 'none';">`;
    const ankiSeed=ankiCards?'window.imdAnkiCards='+JSON.stringify(ankiCards).replace(/</g,"\\u003c")+';':'';
    const prefix=policy+'<script>('+bridge.toString()+')('+seed+','+JSON.stringify(channel)+');'+ankiSeed+'</'+'script><style>body{overscroll-behavior:contain} html{scrollbar-width:thin}</style>'+(window.studyTheme?.frameMarkup(channel,mode)||'')+'<style>'+(window.studyRewardFrameCSS||'')+'</style>';
-   frame.addEventListener("load",()=>{status.remove();window.studyTheme?.syncFrame(frame);window.studyRewards?.syncFrame(frame)},{once:true});
+   frame.addEventListener("load",()=>{
+    status.remove();window.studyTheme?.syncFrame(frame);window.studyRewards?.syncFrame(frame);
+    if(mode==="mcq"&&activeViewer?.frame===frame&&owner===accounts.identity())
+     frame.contentWindow.postMessage({type:"study-question-highlight",channel,action:"mode",value:window.questionHighlighter?.mode()||"off"},"*");
+   },{once:true});
    frame.srcdoc=html.replace(/<head[^>]*>/i,m=>m+prefix);
    slot.append(frame);
    activeViewer={frame,channel,account:accounts.identity(),mode,ankiCards};
-   if(ankiCards&&Object.keys(ankiCards).length){
-    const view=activeViewer, open=el('button','button secondary','Anki');open.type='button';open.setAttribute('aria-label','Revise in Anki');
-    open.addEventListener('click',()=>{if(activeViewer===view&&view.account===accounts.identity())studyAnki.show(view.account,ankiCards)});
-    $('#workspace-tools').append(open);
+   if(mode==="mcq"){
+    let open;
+    if(ankiCards&&Object.keys(ankiCards).length){
+     const view=activeViewer;open=el('button','button secondary','Anki');open.type='button';open.setAttribute('aria-label','Revise in Anki');
+     open.addEventListener('click',()=>{if(activeViewer===view&&view.account===accounts.identity())studyAnki.show(view.account,ankiCards)});
+    }
+    workspaceHighlight(open);
    }
  }).catch(()=>{
    if(!slot.isConnected||accounts.identity()!==owner||libraryAccount!==owner)return;
@@ -4070,6 +4276,7 @@ function parseRoute(){
  return {chain,list,section:chain.length===4?ids[4]:"",station:ids[5]||"",topic:ids[6]||""};
 }
 function draw(){
+ window.questionHighlighter?.reset();
  const confirmation=$("#imd-confirm");if(confirmation?.open)confirmation.close("cancel");
  activeViewer=null;
  if(!accessReady||!libraryAccount||libraryAccount!==accounts.identity())return;
@@ -4124,6 +4331,7 @@ function draw(){
    const a=link("tab",s.name,pathURL([...ids,s.id]));if(s===selected)a.setAttribute("aria-current","page");nav.append(a);
  });
  toolbar.append(back,name,nav);
+ if((selected.id==="mcq"&&current.id!=="imd")||(current.id==="obgyn"&&selected.id==="osce"&&station==="quiz"))workspaceHighlight();
  const pane=el("section","study-content");
  pane.setAttribute("aria-label",selected.title);
  if(current.id==="obgyn"&&selected.id==="mcq"&&window.ambMcq){
@@ -4186,6 +4394,7 @@ function updateLibraryAccess(){
  $("#library-gate-actions").hidden=!accessReady;
  $("#library-gate-status").textContent=accessReady?'Log in or create a student account to use the library. Your progress is saved to your account.':'Checking your session…';
  if(changed){
+  window.questionHighlighter?.reset();window.questionHighlighter?.command("mode","off");
   cachedModules.clear();
   window.pagesAssets?.clear?.();
   window.studyAnki?.clearManifest?.();
