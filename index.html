@@ -914,6 +914,12 @@ body[data-study-block="obgyn"] :is(.ob-wrap,.ambmc) :focus-visible{outline-color
 [data-highlightable-question] mark.question-highlight-mark[data-highlight-color="red"]{background:#ffaca7;color:#321917}
 @media(max-width:670px){.study-extra-tools{grid-row:3;grid-column:1/-1;justify-self:start}}
 
+.ask-ai-dialog{width:min(620px,calc(100% - 2rem));max-height:calc(100dvh - 2rem);overflow:auto}
+.ask-ai-dialog label{display:block;font-weight:700;margin:.75rem 0 .35rem}
+.ask-ai-dialog textarea{box-sizing:border-box;width:100%;max-height:38dvh;resize:vertical;padding:.75rem;border:1px solid currentColor;border-radius:.65rem;background:transparent;color:inherit;font:inherit;line-height:1.45}
+.ask-ai-links{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.85rem}
+.ask-ai-status{min-height:1.5em;font-size:.9rem;margin-bottom:0}
+
 #pages-file-open[hidden],#imd-lecture-open[hidden],#imd-lecture-embedded[hidden]{display:none!important}</style><link rel="icon" type="image/svg+xml" sizes="any" href="./favicon.svg?v=blue-tiles-1"></head>
 <body data-library-access="checking">
 <section id="library-gate" class="library-gate" aria-labelledby="library-gate-title">
@@ -2409,6 +2415,78 @@ window.questionHighlighter=(()=>{
 })();
 </script>
 <script>"use strict";
+window.studyAskAI=(()=>{
+ const providers=[
+  ["ChatGPT","https://chatgpt.com/"],
+  ["Gemini","https://gemini.google.com/app"],
+  ["Claude","https://claude.ai/new"]
+ ];
+ const E=(tag,text,cls)=>{const n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n};
+ const B=(name,fn)=>{const b=E("button",name,"button secondary");b.type="button";b.addEventListener("click",fn);return b};
+ const clean=x=>typeof x==="string"?x.trim():"";
+ let dialog,field,status;
+ function promptFor(stem,options,hasFigure){
+  const q=clean(stem);
+  if(!q||q.length>20000||!Array.isArray(options)||options.length>24)return null;
+  const rows=options.flatMap((opt,i)=>{
+   const label=clean(opt?.label), value=clean(typeof opt==="string"?opt:opt?.text);
+   if(!value)return [];
+   return [( /^[A-Z0-9]{1,3}$/i.test(label)?label:String.fromCharCode(65+i)) + ". " + value];
+  });
+  if(rows.some(row=>row.length>12000))return null;
+  const lead="Explain this exam question. Identify the best answer and explain why each other option is less likely. If the question is ambiguous or missing information, say so rather than guessing.";
+  return lead+"\n\nQuestion: "+q+(rows.length?"\n\nAnswer choices:\n"+rows.join("\n"):"")+
+    (hasFigure?"\n\nThis question may refer to a figure that is not included here. Ask me for it if it is needed.":"");
+ }
+ function copyText(){
+  const prompt=field.value;
+  const feedback=message=>{if(dialog.open&&field.value===prompt)status.textContent=message};
+  const fallback=()=>{
+   if(!dialog.open||field.value!==prompt)return;
+   field.focus();field.select();
+   let ok=false;
+   try{ok=document.execCommand?.("copy")===true}catch{}
+   feedback(ok?"Copied. Paste the prompt into your AI chat.":"Copy the selected prompt, then paste it into your AI chat.");
+  };
+  try{
+   if(navigator.clipboard?.writeText){
+    navigator.clipboard.writeText(prompt).then(()=>feedback("Copied. Paste the prompt into your AI chat."),fallback);
+   }else fallback();
+  }catch{fallback()}
+ }
+ function mount(){
+  if(dialog)return;
+  dialog=E("dialog",null,"ask-ai-dialog");dialog.setAttribute("aria-labelledby","ask-ai-title");
+  const head=E("div",null,"dialog-top"),title=E("h2","Ask AI");title.id="ask-ai-title";
+  head.append(title,B("Close",hide));
+  const intro=E("p","Choose an AI to copy this prompt and open its chat. Paste it there when you’re ready. Nothing is sent automatically.");
+  const label=E("label","Prompt preview");label.htmlFor="ask-ai-prompt";
+  field=E("textarea");field.id="ask-ai-prompt";field.readOnly=true;field.rows=8;
+  const links=E("div",null,"ask-ai-links");
+  for(const [label,url] of providers){
+   const a=E("a",label,"button primary");a.href=url;a.target="_blank";a.rel="noopener noreferrer";
+   a.setAttribute("aria-label","Copy prompt and open "+label);a.addEventListener("click",copyText);links.append(a);
+  }
+  links.append(B("Copy prompt only",copyText));
+  status=E("p",null,"ask-ai-status");status.setAttribute("role","status");
+  dialog.append(head,intro,label,field,links,status);
+  dialog.addEventListener("close",()=>{field.value="";status.textContent=""});
+  document.body.append(dialog);
+ }
+ function show(stem,options,hasFigure=false){
+  const prompt=promptFor(stem,options,hasFigure);
+  if(!prompt)return;
+  mount();field.value=prompt;status.textContent="";
+  if(!dialog.open)dialog.showModal();
+ }
+ function hide(){if(dialog?.open)dialog.close()}
+ function button(stem,options,hasFigure=false){
+  return clean(stem)?B("Ask AI",()=>show(stem,options,hasFigure)):null;
+ }
+ return Object.freeze({button,show,hide});
+})();
+</script>
+<script>"use strict";
 window.ambMcq=(()=>{
  const SPECS={family:"Family Medicine",emergency:"Emergency",anesthesia:"Anesthesia"};
  const CONFIG={
@@ -2542,6 +2620,8 @@ window.ambMcq=(()=>{
   }
   n.append(el("p","Student exam-recall key, not a clinically validated answer bank.","ambmc-feedback-caption"));
   const actions=controls(sourceLink(q));
+  const ai=window.studyAskAI?.button(q.stem,q.options,Boolean(q.images?.length||q.beforeImages?.length||q.beforeReferenceImages?.length));
+  if(ai)actions.append(ai);
   const lecture=lectureSource(q);if(lecture)actions.append(lecture);
   if(q.lecture?.conflict)n.append(notice("The lecture slide and the recall key disagree. The original recall key is shown above."));
   if(q.answerPdf&&q.answerSourcePage&&q.answerPage!==q.page)actions.append(external("PDF answer · p. "+q.answerPage,q.answerPdf+"#page="+q.answerSourcePage));
@@ -3835,6 +3915,7 @@ window.obgynQuiz=(()=>{
       own.append(B(good?"Mark for retry":"My wording is correct",()=>answer(q,{...feedback,result:good?"missed":"correct",reason:"manual"})));
       box.append(own);
      }
+     if(format==="mcq"){const ai=window.studyAskAI?.button(q.q,variants);if(ai){const tools=E("div",null,"ob-quiz-nav");tools.append(ai);box.append(tools)}}
      pane.append(box);
      const next=B(i===set.length-1?"Finish set":"Next question →",()=>i===set.length-1?complete():load(i+1),"button");pane.append(next);
      if(focus)resultTitle.focus();
@@ -4239,6 +4320,7 @@ function bridge(initial,channel){
  Object.defineProperty(window,"localStorage",{value:storage});
  window.recordImdRewards=(answers,exam)=>parent.postMessage({type:"study-reward",channel,answers,exam},"*");
  window.imdAnkiAction=(action,value)=>parent.postMessage({type:"study-imd-anki",channel,action,value},"*");
+ window.imdAskAi=(stem,options,figure)=>parent.postMessage({type:"study-imd-ask-ai",channel,stem,options,figure},"*");
  let completeImdConfirmation=null;
  window.requestImdConfirmation=(kind,unanswered)=>{
   if(completeImdConfirmation)return Promise.resolve(false);
@@ -4323,6 +4405,8 @@ addEventListener("message",e=>{
  if(!libraryAccount||libraryAccount!==accounts.identity()||!v||!v.frame.isConnected||e.source!==v.frame.contentWindow||e.origin!=="null")return;
  const x=e.data;
  if(x?.type==="imd-source-page")return openPdf(x.page);
+ if(x?.type==="study-imd-ask-ai"&&x.channel===v.channel&&v.mode==="mcq"&&v.account===accounts.identity())
+  return window.studyAskAI?.show(x.stem,x.options,x.figure===true);
  if(x?.type==="study-imd-confirm"&&x.channel===v.channel&&v.mode==="mcq")return confirmImdAction(v,x.kind,x.unanswered);
  if(x?.type==='study-imd-anki'&&x.channel===v.channel&&v.mode==='mcq'&&v.account===accounts.identity()&&v.ankiCards&&Object.keys(v.ankiCards).length){
    if(x.action==='record'&&Array.isArray(x.value)&&x.value.length<=1500)return studyAnki.visit(v.account,v.ankiCards,x.value);
@@ -4361,6 +4445,7 @@ function parseRoute(){
  return {chain,list,section:chain.length===4?ids[4]:"",station:ids[5]||"",topic:ids[6]||""};
 }
 function draw(){
+ window.studyAskAI?.hide();
  window.questionHighlighter?.reset();
  const confirmation=$("#imd-confirm");if(confirmation?.open)confirmation.close("cancel");
  activeViewer=null;
