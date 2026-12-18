@@ -899,7 +899,15 @@ body[data-study-block="obgyn"] :is(.top,#sync-status:not(:empty)){background:var
   }
   return blobs.get(target);
  }
- window.pagesTransport=Object.freeze({active:true,accept:syncToken,clear,blob,setAuthenticated});
+ async function openObgynPdf(){
+  const epoch=generation;
+  const r=await fetchPortal('/study-api/obgyn-source',{method:'POST'});
+  if(!r.ok)throw Error("Could not open the OBGYN PDF.");
+  const {path}=await r.json();
+  if(epoch!==generation||!/^\/obgyn-source-document\?grant=[A-Za-z0-9_-]{60,220}$/.test(path))throw Error("Could not open the OBGYN PDF.");
+  return backend+path;
+ }
+ window.pagesTransport=Object.freeze({active:true,accept:syncToken,clear,blob,setAuthenticated,openObgynPdf});
  window.fetch=fetchPortal;
 })();
 </script>
@@ -920,6 +928,11 @@ body[data-study-block="obgyn"] :is(.top,#sync-status:not(:empty)){background:var
  async function resolve(path) {
    const [request, fragment] = split(path);
    const ver = revision;
+   if (request === "/obgyn-mcq-original.pdf" && scope.pagesTransport.openObgynPdf) {
+     const streamed = await scope.pagesTransport.openObgynPdf();
+     if (ver !== revision) throw Error(fallback);
+     return streamed + fragment;
+   }
    const url = await scope.pagesTransport.blob(request);
    if (ver !== revision || typeof url !== 'string' || !url.startsWith('blob:')) throw Error(fallback);
    return url + fragment;
@@ -1050,9 +1063,9 @@ window.examCatalog=[{
  {id:"saq",name:"SAQs",title:"Short-answer questions",detail:"Pediatrics SAQs will appear here once the source material is added."}
  ]
  },{
- id:"obgyn",name:"OBGYN",detail:"Obstetrics and gynecology · OSCE and short-answer practice",icon:"◇",sections:[
+ id:"obgyn",name:"OBGYN",detail:"Obstetrics and gynecology · OSCE, MCQ and short-answer practice",icon:"◇",sections:[
  {id:"osce",name:"OSCE",title:"Master OSCE Portal",detail:"Past batch stations, focused history taking and oral stations.",mode:"obgyn-osce"},
- {id:"mcq",name:"MCQs",title:"Master MCQ Portal",detail:"Reserved for the next MCQ build.",mode:"obgyn-mcq"},
+ {id:"mcq",name:"MCQs",title:"Master MCQ Portal",detail:"Practice by topic and review missed questions with original PDF references.",mode:"obgyn-mcq"},
  {id:"saq",name:"SAQs",title:"Short-answer questions",detail:"Past SAQs grouped by topic and source-reported repeats.",mode:"obgyn-saq"}
  ],resources:[{name:"OBGYN OSCE file",pages:111},{name:"Compiled OBGYN SAQs",pages:53}]
  }]
@@ -1378,7 +1391,7 @@ window.studyRewards=(()=>{
 </script>
 <script>"use strict";
 window.accounts=(()=>{
- const keys=new Set(["imd_osce_missed_q_v1","imd_5th_year_mcq_rebuilt_state_v2","imd_individual_batch_attempts_v1","amb_osce_attempts_v1","amb_mcq_progress_v1","amb_mcq_practice_v1","ped_mcq_progress_v1","ped_mcq_practice_v1","obgyn_osce_quiz_v1"]);
+ const keys=new Set(["imd_osce_missed_q_v1","imd_5th_year_mcq_rebuilt_state_v2","imd_individual_batch_attempts_v1","amb_osce_attempts_v1","amb_mcq_progress_v1","amb_mcq_practice_v1","ped_mcq_progress_v1","ped_mcq_practice_v1","obgyn_osce_quiz_v1","obgyn_mcq_progress_v1","obgyn_mcq_practice_v1"]);
  const nav=document.querySelector("#account-nav"),dialog=document.querySelector("#account-dialog"),status=document.querySelector("#sync-status");
  let user=null,records={},pending=new Map(),conflicts=new Set(),busy=null,delay=null,loading,failed=false;
  const bus=typeof BroadcastChannel==="function"?new BroadcastChannel("exam-library-session"+(window.pagesTransport?.active?":pages":"")):null;
@@ -2066,13 +2079,14 @@ window.ambMcq=(()=>{
  const SPECS={family:"Family Medicine",emergency:"Emergency",anesthesia:"Anesthesia"};
  const CONFIG={
   amb:{id:"amb",name:"AMB",year:"Year 5",url:"/amb-mcq-bank.json",pdf:"/amb-mcq-original.pdf",media:"/amb-mcq-media/",progress:"amb_mcq_progress_v1",practice:"amb_mcq_practice_v1",specs:SPECS},
-  pediatrics:{id:"pediatrics",name:"Pediatrics",year:"Year 4",url:"/pediatrics-mcq-bank.json",pdf:"/pediatrics-mcq-original.pdf",media:"/pediatrics-mcq-media/",progress:"ped_mcq_progress_v1",practice:"ped_mcq_practice_v1",specs:{pediatrics:"Pediatrics"}}
+  pediatrics:{id:"pediatrics",name:"Pediatrics",year:"Year 4",url:"/pediatrics-mcq-bank.json",pdf:"/pediatrics-mcq-original.pdf",media:"/pediatrics-mcq-media/",progress:"ped_mcq_progress_v1",practice:"ped_mcq_practice_v1",specs:{pediatrics:"Pediatrics"}},
+  obgyn:{id:"obgyn",name:"OBGYN",year:"Year 4",url:"/obgyn-mcq-bank.json",pdf:"/obgyn-mcq-original.pdf",media:"/obgyn-mcq-media/",progress:"obgyn_mcq_progress_v1",practice:"obgyn_mcq_practice_v1",specs:{obstetrics:"Obstetrics",gynecology:"Gynecology"}}
  };
  const loads=new Map(), KEY=CONFIG.amb.progress;
  function bankData(cfg){
   if(cfg.id==="amb"&&window.ambMcqData)return Promise.resolve(window.ambMcqData);
   if(!loads.has(cfg.id))loads.set(cfg.id,fetch(cfg.url).then(r=>{
-   if(r.status===404&&cfg.id==="pediatrics")return {questions:{},exams:[],stats:{},pending:true};
+   if(r.status===404&&cfg.id!=="amb")return {questions:{},exams:[],stats:{},pending:true};
    if(!r.ok)throw Error("Question bank unavailable");return r.json()
   }).catch(e=>{loads.delete(cfg.id);throw e}));
   return loads.get(cfg.id)
@@ -2085,9 +2099,13 @@ window.ambMcq=(()=>{
  const tab=(n,label,id)=>{const o=el("option",label);o.value=id;n.append(o)};
  const routeState=()=>location.hash.replace(/^#\/?/,"").split("/").filter(Boolean).map(x=>{try{return decodeURIComponent(x)}catch{return x}});
  function read(key=KEY){
-  try{let x=JSON.parse(window.accounts?.snapshot?.()[key]||"{}");return x&&typeof x==="object"&&!Array.isArray(x)?x:{}}catch{return {}}
+  try{let x=JSON.parse((window.accounts?.preview&&key.startsWith("obgyn_mcq_")?localStorage.getItem(key):window.accounts?.snapshot?.()[key])||"{}");return x&&typeof x==="object"&&!Array.isArray(x)?x:{}}catch{return {}}
  }
- function store(state,key=KEY){window.accounts?.save?.(key,JSON.stringify(state))}
+ function store(state,key=KEY){
+  const value=JSON.stringify(state);
+  if(window.accounts?.preview&&key.startsWith("obgyn_mcq_")){try{localStorage.setItem(key,value)}catch{};return}
+  window.accounts?.save?.(key,value)
+ }
  function validKey(q){
    const k=String(q.answer??"").trim().toUpperCase();
    return (q.options||[]).some(o=>String(o.label).trim().toUpperCase()===k)?k:null
@@ -2098,7 +2116,7 @@ window.ambMcq=(()=>{
   const block=ctx.cfg?.id||"amb";
   let i=parts.lastIndexOf(block);
   if(i<0){parts=routeState();i=parts.lastIndexOf(block)}
-  if(i<0)parts=["alfaisal","medicine",block==="pediatrics"?"year-4":"year-5",block];else parts=parts.slice(0,i+1);
+  if(i<0)parts=["alfaisal","medicine",ctx.cfg?.year==="Year 4"?"year-4":"year-5",block];else parts=parts.slice(0,i+1);
   return hash([...parts,"mcq",...dest])
  }
  function sourceLink(q){
@@ -2176,12 +2194,15 @@ window.ambMcq=(()=>{
     const figures=[...(variant.beforeImages||[]),...(variant.beforeReferenceImages||[]),...(variant.images||[]),...(variant.reviewImages||[])];
     const variantImages=imageSet({images:[...new Set(figures)],mediaBase:q.mediaBase});
     if(variantImages)part.append(variantImages);
-    part.append(sourceLink(variant));appearances.append(part);
+    part.append(sourceLink({...variant,sourcePdf:variant.sourcePdf||q.sourcePdf}));appearances.append(part);
    }
    n.append(appearances);
   }
   n.append(el("p","Student exam-recall key, not a clinically validated answer bank.","ambmc-feedback-caption"));
-  const actions=controls(sourceLink(q));if(retry)actions.append(btn("Retry question",retry));n.append(actions);return n
+  const actions=controls(sourceLink(q));
+  if(q.answerPdf&&q.answerSourcePage&&q.answerPage!==q.page)actions.append(external("PDF answer · p. "+q.answerPage,q.answerPdf+"#page="+q.answerSourcePage));
+  if(q.reviewReference?.url?.startsWith("https://"))actions.append(external(q.reviewReference.label,q.reviewReference.url));
+  if(retry)actions.append(btn("Retry question",retry));n.append(actions);return n
  }
  function changeHidden(hidden,val){
   return hidden.includes(val)?hidden.filter(x=>x!==val):[...hidden,val];
@@ -2199,7 +2220,7 @@ window.ambMcq=(()=>{
   }
   const promptImages=imageSet({images:q.beforeImages,mediaBase:q.mediaBase});if(promptImages)card.append(promptImages);
   const referenceImages=imageSet({images:q.beforeReferenceImages,mediaBase:q.mediaBase});
-  if(referenceImages){const disclosure=el("details",null,"ambmc-source-detail");disclosure.append(el("summary","Show the source figure (includes labels)"),referenceImages);card.append(disclosure)}
+  if(referenceImages&&(practice||reveal)){const disclosure=el("details",null,"ambmc-source-detail");disclosure.append(el("summary","Show the source figure (includes labels)"),referenceImages);card.append(disclosure)}
   card.append(el("h2",q.stem||"Question text not recovered","ambmc-stem"));
   const images=imageSet(q);if(images)card.append(images);
   if(q.flags?.some(x=>/(?:options? (?:were|was) not recorded|extra options added|options added from the lectures)/i.test(x)))card.append(el("p","The PDF reconstructed some or all of these options.","ambmc-key"));
@@ -2248,7 +2269,7 @@ window.ambMcq=(()=>{
   const h=pane.querySelector("h2, h1");h?.setAttribute("tabindex","-1");h?.focus({preventScroll:true});
   const sc=pane.closest(".ambmc-pane,.amb-scroll,.study-content,.study-empty,.study-view");if(sc&&sc!==pane)sc.scrollTop=0;
  }
- const shortcutNames={keyed:"All PDF-keyed questions",review:"Review-only bank",missed:"Missed questions"};
+ const shortcutNames={new:"New questions",solved:"Questions solved",keyed:"All PDF-keyed questions",review:"Review-only bank",missed:"Missed questions"};
  const topicLabels={
    "H.pylori and Duodenal Ulcer":"H. pylori & duodenal ulcer",
    "Environmental Emergencies [Heat Exhaustion/ Stroke /Frostbite /Diving]":"Environmental emergencies",
@@ -2300,9 +2321,10 @@ window.ambMcq=(()=>{
   const keyed=bank.filter(validKey).length, review=bank.length-keyed;
   const bar=el("header",null,"ambmc-board-bar");
   const right=controls(back("Missed Questions ("+fmt(total.missed)+")",nav(ctx,["practice","missed"]),"button ambmc-missed-button"));
+  if(cfg.id==="obgyn")right.prepend(back("Questions solved ("+fmt(total.correct)+")",nav(ctx,["practice","solved"])));
   const reset=btn("Reset stats",()=>{
    const confirmBox=el("div",null,"ambmc-reset");
-   confirmBox.append(el("p","Reset your practice stats and missed questions? Saved batch attempts won’t change."),
+   confirmBox.append(el("p","Reset your practice stats and missed questions? Saved "+(ctx.mock?"mock exam":"batch")+" attempts won’t change."),
       controls(btn("Cancel",()=>confirmBox.remove()),btn("Reset practice stats",()=>{store({},cfg.practice);root.replaceChildren();dashboard(root,ctx,data,spec)},"button")));
    bar.after(confirmBox);reset.disabled=true;
    confirmBox.querySelector("button").addEventListener("click",()=>{reset.disabled=false});
@@ -2318,11 +2340,11 @@ window.ambMcq=(()=>{
   }
   const source=el("section",null,"ambmc-card ambmc-source-panel");
   source.append(el("h2",(data.stats?.pages||(cfg.id==="amb"?267:0))?"Built from the "+(data.stats?.pages||267)+"-page "+cfg.name+" MCQ compilation":cfg.name+" MCQ compilation"),el("p",fmt(keyed)+" PDF-keyed questions and "+fmt(review)+" review-only entries. The source is a student recall collection, not a validated clinical key."+(data.stats?.duplicateEntries?" "+fmt(data.stats.duplicateEntries)+" duplicate entries merged; other PDF appearances are linked in feedback.":"")),
-   controls(back("All PDF-keyed ("+fmt(keyed)+")",nav(ctx,["practice","keyed"])),back("Review-only bank ("+fmt(review)+")",nav(ctx,["practice","review"]),"button ambmc-missed-button"),...(data.sourceFiles?.length?data.sourceFiles.map(f=>external(f.label||"PDF pp. "+f.first+"–"+f.last,f.url)):[external("Open source PDF",cfg.pdf)])));
+   controls(cfg.id==="obgyn"?back("New questions ("+fmt(bank.filter(q=>validKey(q)&&!practiceResult(q,progress)).length)+")",nav(ctx,["practice","new"]),"button primary"):back("All PDF-keyed ("+fmt(keyed)+")",nav(ctx,["practice","keyed"])),back("Review-only bank ("+fmt(review)+")",nav(ctx,["practice","review"]),"button ambmc-missed-button"),...(data.sourceFiles?.length?data.sourceFiles.map(f=>external(f.label||"PDF pp. "+f.first+"–"+f.last,f.url)):[external("Open source PDF",cfg.pdf)])));
   const batch=el("section",null,"ambmc-card ambmc-batch-banner"), batchCopy=el("div");
-  batchCopy.append(el("h2","Individual Batches"),el("p",cfg.id==="amb"?"Seven group exams from Batches 13 and 14. Answers stay hidden until submission.":"Practice the recalled papers in order, with answers hidden until submission."));
-  batch.append(batchCopy,back("Browse batch exams",nav(ctx,["exam"]),"button ambmc-accent"));
-  root.append(stats,source);if(data.exams?.length)root.append(batch);
+  batchCopy.append(el("h2",ctx.mock?"Mock exams":"Individual Batches"),el("p",ctx.mock?"Timed, mixed-topic practice sets made from the question bank. These are not past batch papers. Answers stay hidden until submission.":cfg.id==="amb"?"Seven group exams from Batches 13 and 14. Answers stay hidden until submission.":"Practice the recalled papers in order, with answers hidden until submission."));
+  batch.append(batchCopy,back(ctx.mock?"Browse mock exams":"Browse batch exams",nav(ctx,["exam"]),"button ambmc-accent"));
+  root.append(stats,source);if(data.exams?.length)root.append(batch);else if(cfg.id==="obgyn")root.append(notice("No complete batch papers were identified in this compilation. Questions are available in topic practice."));
   const systemsAsTopics=cfg.id==="pediatrics";
   const selectors=el("div",null,"ambmc-topic-controls"),specs=el("nav",null,"ambmc-spec-tabs");
   specs.setAttribute("aria-label","MCQ specialties");
@@ -2369,13 +2391,21 @@ window.ambMcq=(()=>{
   const cards=isShortcut?[]:orderedCards(bank,cfg);
   const cardIndex=cards.findIndex(g=>g.specialty===spec&&(systemsAsTopics||g.topic===topic));
   const nextCard=cardIndex<0?null:cards[cardIndex+1];
+  const freshOnly=cfg.id==="obgyn"&&(!isShortcut||spec==="keyed"||spec==="new");
   const qs=bank.filter(q=>{
+   if(spec==="new")return Boolean(validKey(q))&&!practiceResult(q,progress);
+   if(spec==="solved")return practiceResult(q,progress)==="right";
+   if(freshOnly&&practiceResult(q,progress))return false;
    if(spec==="missed")return practiceResult(q,progress)==="wrong";
    if(spec==="review")return !validKey(q);
    if(spec==="keyed")return Boolean(validKey(q));
    return (!spec||q.specialty===spec)&&(systemsAsTopics||!topic||topicOf(q)===topic);
   });
-  if(!qs.length){root.append(notice(spec==="missed"?"No missed questions yet. Incorrect practice answers will appear here.":"There are no questions in this topic."));return}
+  if(!qs.length){
+   root.append(notice(spec==="missed"?"No missed questions. Incorrect practice answers will appear here.":spec==="solved"?"No correctly answered questions yet.":freshOnly?"No new questions remain in this set.":"There are no questions in this topic."));
+   if(freshOnly&&cardIndex>=0&&nextCard)root.append(back("Next topic: "+nextCard.topic,nav(ctx,cardRoute(cfg,nextCard)),"button primary"));
+   return
+  }
   let ix=Math.max(0,qs.findIndex(q=>!practiceResult(q,progress))),sel=null,checked=false,hidden=[];
   const view=el("div");
   function setFocus(target){
@@ -2403,7 +2433,8 @@ window.ambMcq=(()=>{
    const jump=btn("Previous",()=>{ix--;clear()});jump.disabled=ix===0;
    const actions=controls(jump);
    if(!key&&!checked)actions.append(btn("View source notes",()=>reveal(null),"button"));
-   actions.append(next);
+   if(!freshOnly||ix<qs.length-1)actions.append(next);
+   else if(checked&&cardIndex<0)actions.append(back("Back to topics",parent,"button primary"));
    if(cardIndex>=0&&ix===qs.length-1&&(checked||practiceResult(q,progress))){
     const label=nextCard?(systemsAsTopics?"Next system: ":"Next topic: ")+nextCard.topic:(systemsAsTopics?"Back to systems":"Back to topics");
     actions.append(back(label,nextCard?nav(ctx,cardRoute(cfg,nextCard)):parent,"button primary"));
@@ -2415,7 +2446,7 @@ window.ambMcq=(()=>{
  }
  function examList(root,ctx,data,examState){
   const cfg=ctx.cfg;
-  root.append(intro(cfg.name+" batch exams",cfg.id==="amb"?"Attempt all available questions for each recorded Batch 13 and 14 group in PDF order. The PDF pools batches 3–12 without separate group papers; those questions are in the practice bank.":"Attempt the individual papers recorded in the source.",(cfg.name+" · "+cfg.year).toUpperCase()));
+  root.append(intro(cfg.name+(ctx.mock?" mock exams":" batch exams"),ctx.mock?"Mixed-topic practice sets from the question bank, not original batch papers.":cfg.id==="amb"?"Attempt all available questions for each recorded Batch 13 and 14 group in PDF order. The PDF pools batches 3–12 without separate group papers; those questions are in the practice bank.":"Attempt the individual papers recorded in the source.",(cfg.name+" · "+cfg.year).toUpperCase()));
   const grid=el("div",null,"ambmc-exam-grid");
   for(const e of data.exams||[]){
    const card=el("article",null,"ambmc-card ambmc-exam-card"), attempt=examState[e.id];
@@ -2423,7 +2454,7 @@ window.ambMcq=(()=>{
    if(typeof e.reported==="string"&&e.reported.trim())card.append(el("small",e.reported));
    card.append(back(attempt?.submitted?"Review result":attempt?"Resume exam":"Set up exam",nav(ctx,["exam",e.id]),"button"));grid.append(card)
   }
-  if(!grid.childElementCount)grid.append(notice("No reconstructed group papers are available."));
+  if(!grid.childElementCount)grid.append(notice(ctx.mock?"No mock exams are available.":"No reconstructed group papers are available."));
   root.append(grid)
  }
  function durationInput(){
@@ -2435,11 +2466,11 @@ window.ambMcq=(()=>{
  }
  function exam(root,ctx,data,which,state){
   const e=(data.exams||[]).find(x=>String(x.id)===String(which));
-  if(!e){root.append(intro("Exam not found","Pick a recorded batch from the exam list."));return}
+  if(!e){root.append(intro("Exam not found",ctx.mock?"Pick a mock exam from the exam list.":"Pick a recorded batch from the exam list."));return}
   const items=Array.isArray(e.items)?e.items:[];
   const cfg=ctx.cfg;
   const qs=items.map(row=>itemAt(row,data.questions||{},cfg));
-  if(!items.length){root.append(intro(e.title,"There are no reconstructed questions for this paper yet."));return}
+  if(!items.length){root.append(intro(e.title,ctx.mock?"There are no questions in this mock exam yet.":"There are no reconstructed questions for this paper yet."));return}
   let attempt=state.exams[e.id], showingReview=false, confirmSubmit=false, timer=null, timerNode=null, reviewFilter="all";
   const getIx=()=>Math.max(0,Math.min(Number(attempt?.index)||0,items.length-1));
   const aliases=items.map((r,i)=>r.number!=null?String(r.number):String(i+1));
@@ -2461,7 +2492,7 @@ window.ambMcq=(()=>{
    if(rem===0)submit(true)
   }
   function startUI(){
-   root.append(intro(e.title,"Choose a time limit or practice untimed. Explanations stay hidden until submission. Some options were reconstructed in the PDF; they are identified in the review."));
+   root.append(intro(e.title,"Choose a time limit or practice untimed. Explanations stay hidden until submission. "+(ctx.mock?"This is a practice set, not an original batch paper.":"Some options were reconstructed in the PDF; they are identified in the review."),(cfg.name+" · "+cfg.year).toUpperCase()));
    const {wrap,value,custom}=durationInput();const panel=el("section",null,"ambmc-card ambmc-setup");panel.append(el("h2","Exam settings"),el("p",`${items.length} questions · Items without a reliable answer key are excluded from scores.`),wrap);
    const start=btn("Start exam",()=>{
     const minutes=value();if(Number.isNaN(minutes)){custom.reportValidity();custom.focus();return}
@@ -2550,10 +2581,14 @@ window.ambMcq=(()=>{
  }
  function topnav(ctx,mode,showSource=true,sourcePdf){
   const n=el("nav",null,"ambmc-topnav");n.setAttribute("aria-label",ctx.cfg.name+" MCQ modes");
-  for(const [key,label] of [["practice","Topic library"],["exam","Batch exams"]]){
+  for(const [key,label] of [["practice","Topic library"],["exam",ctx.mock?"Mock exams":"Batch exams"]]){
    const a=back(label,nav(ctx,[key]),key===mode?"button":"button secondary");if(key===mode)a.setAttribute("aria-current","page");n.append(a)
   }
-  if(showSource)n.append(external(sourcePdf?"Batch source PDF":"MCQ source PDF",sourcePdf||ctx.cfg.pdf));return n
+  if(showSource){
+   if(sourcePdf)n.append(external(ctx.mock?"MCQ source PDF":"Batch source PDF",sourcePdf));
+   else if(ctx.sourceFiles?.length)n.append(...ctx.sourceFiles.map(f=>external(f.label||"PDF pp. "+f.first+"–"+f.last,f.url)));
+   else n.append(external("MCQ source PDF",ctx.cfg.pdf));
+  }return n
  }
  function render(pane,ctx={}){
   ctx={...ctx,cfg:CONFIG[ctx.block]||CONFIG.amb};
@@ -2566,8 +2601,9 @@ window.ambMcq=(()=>{
   function onReady(data){
    if(!root.isConnected)return;
    root.replaceChildren();
-   if(data.pending){root.append(intro("Master MCQ Portal","The Pediatrics MCQ compilation has not been imported yet.","PEDIATRICS · YEAR 4"));return}
-   if(cfg.id==="pediatrics"&&data.specialties)ctx={...ctx,cfg:{...cfg,specs:data.specialties}};
+   if(data.pending){root.append(intro("Master MCQ Portal","The "+cfg.name+" MCQ compilation has not been imported yet.",(cfg.name+" · "+cfg.year).toUpperCase()));return}
+   ctx={...ctx,mock:data.examMode==="mock",sourceFiles:cfg.id==="obgyn"?data.sourceFiles:null};
+   if(cfg.id!=="amb"&&data.specialties)ctx.cfg={...cfg,specs:data.specialties};
    const state=read(cfg.progress);if(!state.exams||typeof state.exams!=="object")state.exams={};
    if(mode==="exam"){
     root.append(topnav(ctx,"exam"));
@@ -4012,6 +4048,10 @@ function draw(){
  toolbar.append(back,name,nav);
  const pane=el("section","study-content");
  pane.setAttribute("aria-label",selected.title);
+ if(current.id==="obgyn"&&selected.id==="mcq"&&window.ambMcq){
+   document.title="Master MCQ Portal | University Exam Library";pane.tabIndex=0;
+   view.append(pane);window.ambMcq.render(pane,{ids,block:"obgyn"});return;
+ }
  if(current.id==="obgyn"){
    pane.tabIndex=0;
    view.append(pane);window.obgynStudy.render(pane,{section:selected.id,station,topic});return;
