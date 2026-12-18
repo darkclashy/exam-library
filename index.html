@@ -920,6 +920,8 @@ body[data-study-block="obgyn"] :is(.ob-wrap,.ambmc) :focus-visible{outline-color
 .ask-ai-links{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.85rem}
 .ask-ai-status{min-height:1.5em;font-size:.9rem;margin-bottom:0}
 
+.ask-ai-links [hidden]{display:none!important}
+
 #pages-file-open[hidden],#imd-lecture-open[hidden],#imd-lecture-embedded[hidden]{display:none!important}</style><link rel="icon" type="image/svg+xml" sizes="any" href="./favicon.svg?v=blue-tiles-1"></head>
 <body data-library-access="checking">
 <section id="library-gate" class="library-gate" aria-labelledby="library-gate-title">
@@ -2419,12 +2421,13 @@ window.studyAskAI=(()=>{
  const providers=[
   ["ChatGPT","https://chatgpt.com/"],
   ["Gemini","https://gemini.google.com/app"],
-  ["Claude","https://claude.ai/new"]
+  ["Claude web","https://claude.ai/new"]
  ];
  const E=(tag,text,cls)=>{const n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n};
  const B=(name,fn)=>{const b=E("button",name,"button secondary");b.type="button";b.addEventListener("click",fn);return b};
  const clean=x=>typeof x==="string"?x.trim():"";
- let dialog,field,status;
+ let dialog,field,status,desktop;
+ const desktopBase="claude://claude.ai/new?q=";
  function promptFor(stem,options,hasFigure){
   const q=clean(stem);
   if(!q||q.length>20000||!Array.isArray(options)||options.length>24)return null;
@@ -2459,7 +2462,7 @@ window.studyAskAI=(()=>{
   dialog=E("dialog",null,"ask-ai-dialog");dialog.setAttribute("aria-labelledby","ask-ai-title");
   const head=E("div",null,"dialog-top"),title=E("h2","Ask AI");title.id="ask-ai-title";
   head.append(title,B("Close",hide));
-  const intro=E("p","Choose an AI to copy this prompt and open its chat. Paste it there when you’re ready. Nothing is sent automatically.");
+  const intro=E("p","Claude Desktop opens an unsent draft if the app is installed. For ChatGPT, Gemini, and Claude web, choosing a provider opens its chat and copies the prompt so you can paste it there.");
   const label=E("label","Prompt preview");label.htmlFor="ask-ai-prompt";
   field=E("textarea");field.id="ask-ai-prompt";field.readOnly=true;field.rows=8;
   const links=E("div",null,"ask-ai-links");
@@ -2467,16 +2470,24 @@ window.studyAskAI=(()=>{
    const a=E("a",label,"button primary");a.href=url;a.target="_blank";a.rel="noopener noreferrer";
    a.setAttribute("aria-label","Copy prompt and open "+label);a.addEventListener("click",copyText);links.append(a);
   }
-  links.append(B("Copy prompt only",copyText));
+  desktop=E("a","Claude Desktop · ready to send","button primary");
+  desktop.rel="noopener noreferrer";
+  desktop.setAttribute("aria-label","Open an unsent draft in Claude Desktop");
+  links.append(desktop);
   status=E("p",null,"ask-ai-status");status.setAttribute("role","status");
   dialog.append(head,intro,label,field,links,status);
-  dialog.addEventListener("close",()=>{field.value="";status.textContent=""});
+  dialog.addEventListener("close",()=>{field.value="";status.textContent="";desktop.removeAttribute("href")});
   document.body.append(dialog);
  }
  function show(stem,options,hasFigure=false){
   const prompt=promptFor(stem,options,hasFigure);
   if(!prompt)return;
   mount();field.value=prompt;status.textContent="";
+  let encoded="";
+  try{encoded=encodeURIComponent(prompt)}catch{}
+  // Avoid silent truncation in the OS protocol handler. The ordinary web route preserves the full prompt.
+  desktop.hidden=!encoded||prompt.length>12000||encoded.length>16000;
+  if(desktop.hidden)desktop.removeAttribute("href");else desktop.href=desktopBase+encoded;
   if(!dialog.open)dialog.showModal();
  }
  function hide(){if(dialog?.open)dialog.close()}
