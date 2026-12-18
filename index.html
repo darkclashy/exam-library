@@ -1021,6 +1021,31 @@ body[data-study-block="obgyn"] :is(.ob-wrap,.ambmc) :focus-visible{outline-color
 #header-friends svg{flex:none}
 @media(max-width:470px){#header-friends.button{display:grid;place-items:center;width:36px;padding:0}#header-friends span{display:none}}
 
+/* Keep the leaderboard out of the main toolbar and use the study gutter. */
+.study-full .study-view.study-with-board{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+.study-full .study-leaderboard-page{overflow:auto}
+.study-leaderboard-rail{min-width:0;padding:.38rem .6rem;}
+.study-leaderboard-card{width:fit-content;max-width:100%;background:var(--white);border:1px solid var(--line);border-radius:.8rem;color:var(--ink)}
+.study-leaderboard-link{display:block;padding:.35rem .65rem;font-size:.88rem;font-weight:750;text-decoration:none}
+.study-leaderboard-link:hover{text-decoration:underline;color:var(--green)}
+.study-leaderboard-preview{display:none;font-size:.79rem;color:var(--muted)}
+.study-leaderboard-caption{margin:.05rem 0 .35rem;color:var(--muted)}
+.study-leaderboard-list{list-style:none;padding:0;margin:0;display:grid;gap:.2rem}
+.study-leaderboard-list li{display:grid;grid-template-columns:max-content minmax(0,1fr) max-content;align-items:center;gap:.28rem;min-width:0}
+.study-leaderboard-score{color:var(--ink);font-variant-numeric:tabular-nums;font-size:.81rem}
+.study-leaderboard-handle{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:start;padding:.21rem .06rem;border:0;background:none;color:var(--ink);font:inherit;cursor:pointer}
+.study-leaderboard-handle:hover{text-decoration:underline;color:var(--green)}
+@media (min-width:1080px){
+ .study-full .study-view.study-with-board{--leader-gutter:clamp(138px,12vw,174px);grid-template-columns:var(--leader-gutter) minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+ .study-leaderboard-rail{overflow:auto;align-self:start;max-height:100%;padding:1rem .45rem .7rem .65rem}
+ .study-leaderboard-card{width:100%;padding:.46rem .52rem .61rem}
+ .study-leaderboard-link{padding:.28rem .06rem .4rem}
+ .study-leaderboard-preview{display:block;padding:.3rem .06rem 0;border-top:1px solid var(--line)}
+}
+@media (min-width:1180px){
+ .study-full .study-view.study-with-board{grid-template-columns:var(--leader-gutter) minmax(0,1fr) var(--leader-gutter)}
+}
+
 .challenge-dialog{width:min(95vw,800px);max-height:88dvh;overflow:auto}
 .challenge-dialog h2,.challenge-dialog h3{margin:0;overflow-wrap:anywhere}
 .challenge-header{display:flex;align-items:center;gap:.55rem;flex-wrap:wrap;margin:.55rem 0}
@@ -4983,6 +5008,52 @@ window.studySocial=(()=>{
    if(current(a,e)&&t===sequence&&dialog.open){wrap.replaceChildren(back);say(err.message,true)}
   }
  }
+ let railCleanup;
+ function disposeRail(){railCleanup?.();railCleanup=null}
+ function renderRail(rail,{block,name,href}){
+  disposeRail();
+  const a=account,e=epoch;
+  const card=el("div","study-leaderboard-card");
+  const link=el("a","study-leaderboard-link","Leaderboard");
+  link.href=href;link.setAttribute("aria-label","Open full "+name+" leaderboard");
+  const preview=el("div","study-leaderboard-preview");
+  card.append(link,preview);rail.replaceChildren(card);
+  const wide=window.matchMedia?.("(min-width: 1080px)");
+  let started=false,disposed=false;
+  async function load(){
+   if(disposed||started||!current(a,e)||wide&&!wide.matches)return;
+   started=true;preview.textContent="Loading scores…";
+   try{
+    const result=await api("board",{block});
+    if(disposed||!current(a,e)||!rail.isConnected)return;
+    const entries=rows(result.rows).filter(r=>r&&valid(clean(r.username))).slice(0,5);
+    if(!entries.length){preview.textContent="No scores shared yet.";return}
+    const list=el("ol","study-leaderboard-list");
+    list.setAttribute("aria-label","Top solved counts");
+    let rank=0,last=null;
+    entries.forEach((row,i)=>{
+     const solved=count(row.solved);
+     if(solved!==last)rank=i+1;
+     last=solved;
+     const li=el("li"),n=el("span","study-leaderboard-rank",String(rank));
+     n.setAttribute("aria-hidden","true");
+     const handle=el("button","study-leaderboard-handle","@"+row.username);
+     handle.type="button";handle.title="@"+row.username;
+     handle.setAttribute("aria-label","Rank "+rank+", @"+row.username+", "+fmt.format(solved)+" solved");
+     handle.addEventListener("click",()=>{trigger=handle;void openProfile(row.username,"board")});
+     li.append(n,handle,el("strong","study-leaderboard-score",fmt.format(solved)));
+     list.append(li)
+    });
+    preview.replaceChildren(el("p","study-leaderboard-caption","Top solved counts"),list);
+   }catch{
+    if(!disposed&&current(a,e)&&rail.isConnected)preview.textContent="Open the full leaderboard to retry.";
+   }
+  }
+  const start=()=>void load();
+  if(wide?.addEventListener)wide.addEventListener("change",start);
+  railCleanup=()=>{disposed=true;wide?.removeEventListener?.("change",start)};
+  if(account)start()
+ }
  function renderBoard(pane,{block,name}){
   const root=el("section","social-board");const a=account,e=epoch;let version=0;
   pane.append(root);
@@ -5023,7 +5094,7 @@ window.studySocial=(()=>{
   };
   void draw()
  }
- return Object.freeze({mount,renderBoard,noteActivity})
+ return Object.freeze({mount,renderBoard,renderRail,disposeRail,noteActivity})
 })();
 </script>
 <script>"use strict";
@@ -5556,6 +5627,7 @@ function parseRoute(){
  return {chain,list,section:chain.length===4?ids[4]:"",station:ids[5]||"",topic:ids[6]||""};
 }
 function draw(){
+ window.studySocial?.disposeRail?.();
  window.studyAskAI?.hide();
  window.questionHighlighter?.reset();
  const confirmation=$("#imd-confirm");if(confirmation?.open)confirmation.close("cancel");
@@ -5602,9 +5674,10 @@ function draw(){
    view.append(cards);return;
  }
  const tabs=[...current.sections];
- if(window.studySocial&&["imd","amb","pediatrics","obgyn"].includes(current.id))tabs.push({id:"leaderboard",name:"Leaderboard",title:current.name+" Leaderboard"});
+ const leaderboard=window.studySocial&&["imd","amb","pediatrics","obgyn"].includes(current.id)?
+   {id:"leaderboard",name:"Leaderboard",title:current.name+" Leaderboard"}:null;
  if(current.resources?.length)tabs.push({id:"resources",name:"Compiled PDFs & resources",title:"Compiled PDFs & resources",detail:"Original material for this block.",mode:current.resources.find(r=>r.mode==="pdf")?.mode});
- const selected=tabs.find(s=>s.id===section)||tabs[0];
+ const selected=(section==="leaderboard"&&leaderboard)||tabs.find(s=>s.id===section)||tabs[0];
  if(current.id==="amb"&&selected.id==="osce")document.title="Master OSCE Portal | University Exam Library";
  const back=link("study-back","Back to "+chain.at(-2).name,pathURL(ids.slice(0,-1)));
  const name=el("span","study-label",current.name);
@@ -5617,7 +5690,14 @@ function draw(){
  const pane=el("section","study-content");
  pane.setAttribute("aria-label",selected.title);
  if(selected.id==="leaderboard"){
-   pane.tabIndex=0;view.append(pane);window.studySocial.renderBoard(pane,{block:current.id,name:current.name});return;
+   pane.classList.add("study-leaderboard-page");pane.tabIndex=0;view.append(pane);window.studySocial.renderBoard(pane,{block:current.id,name:current.name});return;
+ }
+ if(leaderboard){
+   view.classList.add("study-with-board");
+   const rail=el("aside","study-leaderboard-rail");
+   rail.setAttribute("aria-label",leaderboard.title);
+   view.append(rail);
+   window.studySocial.renderRail(rail,{block:current.id,name:current.name,href:pathURL([...ids,"leaderboard"])})
  }
  if(current.id==="obgyn"&&selected.id==="mcq"&&window.ambMcq){
    document.title="Master MCQ Portal | University Exam Library";pane.tabIndex=0;
