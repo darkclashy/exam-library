@@ -3162,22 +3162,30 @@ window.mcqBookmarks=(()=>{
   }
   return {records,resolve}
  }
- function create({block,read,write,style=()=>"classic"}){
+ function create({block,read,write,style=()=>"classic",canonical=id=>id}){
   if(!blockIds.has(block))throw Error("Unknown MCQ block");
   const key=block+"_mcq_bookmarks_v1";
   function selected(){
    try{
     const obj=JSON.parse(read(key)||"{}");
-    return Object.assign(Object.create(null),Object.fromEntries(Object.entries(obj).filter(([id,color])=>idOK(id)&&known.has(color))));
+    const values=Object.create(null);
+    for(const [id,color] of Object.entries(obj)){
+     if(!idOK(id)||!known.has(color))continue;
+     const resolved=canonical(id);
+     if(idOK(resolved)&&(id===resolved||!Object.hasOwn(values,resolved)))values[resolved]=color;
+    }
+    return values;
    }catch{return Object.create(null)}
   }
-  function toggle(id,color){
+ function toggle(id,color){
+   id=canonical(id);
    if(!idOK(id)||!known.has(color))return null;
    const values=selected();
    if(values[id]===color)delete values[id];else values[id]=color;
    write(key,JSON.stringify(values));return values[id]??null
   }
-  function picker(id){
+ function picker(id){
+   id=canonical(id);
    if(!idOK(id))return null;
    const row=node("div","mcqb-picker");row.setAttribute("role","group");row.setAttribute("aria-label","Bookmark priority");
    const live=node("span","mcqb-sr");live.setAttribute("role","status");
@@ -3265,11 +3273,11 @@ window.customBatch=(()=>{
  const button=(text,fn,primary=false)=>{const e=n("button",text,"cb-button"+(primary?" cb-primary":""));e.type="button";e.addEventListener("click",fn);return e};
  const normalize=s=>String(s??"").normalize("NFKD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim();
  function buildIndex(questions){
-  return new Map(questions.filter(q=>!q.archiveOnly&&typeof q.id==="string"&&/^[\w-]{1,120}$/.test(q.id)).map(q=>[q.id,{...q,words:normalize([q.stem,q.topic,...(q.options||[]).map(c=>c.text)].join(" "))}]))
+  return new Map(questions.filter(q=>(!q.archiveOnly||q.keepSavedAttempts===true)&&typeof q.id==="string"&&/^[\w-]{1,120}$/.test(q.id)).map(q=>[q.id,{...q,words:normalize([q.stem,q.topic,...(q.options||[]).map(c=>c.text)].join(" "))}]))
  }
  function find(index,query){
   const tokens=[...new Set(normalize(query.slice(0,240)).split(" ").filter(Boolean))];
-  return tokens.length?[...index.values()].filter(q=>tokens.every(t=>q.words.includes(t))):[]
+  return tokens.length?[...index.values()].filter(q=>!q.archiveOnly&&tokens.every(t=>q.words.includes(t))):[]
  }
  const personalId=/^personal-[a-f0-9]{32}$/;
  const personalLimit=50,maxStem=1300,maxOption=180;
@@ -3519,7 +3527,7 @@ window.ambMcq=(()=>{
   if(window.accounts?.preview&&key.startsWith("obgyn_mcq_")){try{localStorage.setItem(key,value)}catch{};return}
   window.accounts?.save?.(key,value)
  }
- function bookmarks(cfg){
+ function bookmarks(cfg,data){
   return window.mcqBookmarks?.create({
    block:cfg.id,
    read:key=>window.accounts?.preview?localStorage.getItem(key):window.accounts?.snapshot?.()[key],
@@ -3527,7 +3535,8 @@ window.ambMcq=(()=>{
     if(window.accounts?.preview){try{localStorage.setItem(key,value)}catch{};return}
     window.accounts?.save?.(key,value)
    },
-   style:()=>window.studyRewards?.bookmarkStyle?.()||"classic"
+   style:()=>window.studyRewards?.bookmarkStyle?.()||"classic",
+   canonical:id=>data?.practiceAliases?.[id]||id
   })
  }
  function validKey(q){
@@ -3600,12 +3609,13 @@ window.ambMcq=(()=>{
   const key=validKey(q), n=el("section",null,"ambmc-feedback"), wrong=key&&selected&&selected!==key;
   const reported=q.options.find(o=>pickOption(o)===key), picked=q.options.find(o=>pickOption(o)===selected);
   n.setAttribute("aria-label","Answer feedback");
-  const status=!key?"Review only · Not scored":wrong?"Incorrect · Different from the PDF key":selected?"Correct · Matches the PDF key":"Unanswered · PDF key";
+  const status=!key?"Review only · Not scored":q.auditReason?(wrong?"Incorrect · Different from the reviewed key":selected?"Correct · Matches the reviewed key":"Unanswered · Reviewed key"):wrong?"Incorrect · Different from the PDF key":selected?"Correct · Matches the PDF key":"Unanswered · PDF key";
   const h=el("h3",status,wrong?"ambmc-bad":key&&selected?"ambmc-good":null);h.tabIndex=-1;n.append(h);
-  if(reported)n.append(el("p","Reported answer: "+key+". "+reported.text,"ambmc-key-answer"));
-  else n.append(el("p","The supplied PDF does not provide a scorable key for this question."));
+  if(reported)n.append(el("p",(q.auditReason?"Reviewed answer: ":"Reported answer: ")+key+". "+reported.text,"ambmc-key-answer"));
+  else n.append(el("p",q.auditReason?"The answer key was set aside after review.":"The supplied PDF does not provide a scorable key for this question."));
   const reasoning=reviewedReasoning(q);
-  if(reasoning){n.append(el("h4","Why this is the best answer"));lines(n,reasoning.why)}
+  if(q.auditReason){n.append(el("h4","Answer-key review"));lines(n,q.auditReason)}
+  else if(reasoning){n.append(el("h4","Why this is the best answer"));lines(n,reasoning.why)}
   else if(q.why){n.append(el("h4","Source explanation"));lines(n,q.why)}
   else n.append(el("p","No separate explanation was recorded in the PDF."));
   if(picked&&(wrong||!key)){
@@ -3661,7 +3671,7 @@ window.ambMcq=(()=>{
    const count=q.occurrences?.length??0;
    if(count)meta.append(el("span",count+" source "+(count===1?"entry":"entries"),"ambmc-source-pill"));
    if(q.sourceLabel)meta.append(el("span",q.sourceLabel));
-   meta.append(el("span",(validKey(q)?"PDF-keyed":"Review only")+(q.why?" · Source explanation available":"")));
+   meta.append(el("span",(validKey(q)?(q.auditReason?"Reviewed key":"PDF-keyed"):"Review only")+(q.why?" · Source explanation available":"")));
    head.append(meta);
   }
   if(priority)head.append(priority);
@@ -3695,7 +3705,7 @@ window.ambMcq=(()=>{
      const label=el("span",opt.text||"Option text not recorded");
      if(reasoning?.options[val])label.append(el("small",reasoning.options[val],"ambmc-option-reason"));
      row.append(el("strong",val,"ambmc-letter"),label);
-     if(reveal&&key===val){row.classList.add("ambmc-correct");row.append(el("span",selected===val?"Correct · Your choice":"PDF key","ambmc-option-verdict"))}
+     if(reveal&&key===val){row.classList.add("ambmc-correct");row.append(el("span",selected===val?"Correct · Your choice":q.auditReason?"Reviewed key":"PDF key","ambmc-option-verdict"))}
      if(reveal&&selected===val&&key!==val){
       if(key)row.classList.add("ambmc-missed");
       row.append(el("span",key?"Incorrect · Your choice":"Your choice","ambmc-option-verdict"));
@@ -3742,7 +3752,7 @@ window.ambMcq=(()=>{
    "Hyper & Hypo Calcemia":"Hypercalcemia & hypocalcemia",
  };
  const topicOf=q=>topicLabels[q.topic]||q.topic;
- const bankOf=(data,cfg)=>Object.entries(data.questions||{}).map(([id,q])=>({...q,id,sourcePdf:q.sourcePdf||cfg.pdf,mediaBase:cfg.media}));
+ const bankOf=(data,cfg,includeArchive=false)=>Object.entries(data.questions||{}).filter(([,q])=>includeArchive||!q.archiveOnly).map(([id,q])=>({...q,id,sourcePdf:q.sourcePdf||cfg.pdf,mediaBase:cfg.media}));
  const fmt=n=>n.toLocaleString("en-US");
  function practiceResult(q,progress){
   if(progress[q.id])return progress[q.id];
@@ -3799,7 +3809,7 @@ window.ambMcq=(()=>{
   batchCopy.append(el("h2",ctx.mock?"Mock exams":"Individual Batches"),el("p",ctx.mock?"Timed, mixed-topic practice sets made from the question bank. These are not past batch papers. Answers stay hidden until submission.":cfg.id==="amb"?"Seven group exams from Batches 13 and 14. Answers stay hidden until submission.":"Practice the recalled papers in order, with answers hidden until submission."));
   batch.append(batchCopy,back(ctx.mock?"Browse mock exams":"Browse batch exams",nav(ctx,["exam"]),"button ambmc-accent"));
   const bookmarksPanel=el("section");
-  const marks=bookmarks(cfg), stateKey=(window.accounts?.identity?.()||"preview")+":"+cfg.id;
+  const marks=bookmarks(cfg,data), stateKey=(window.accounts?.identity?.()||"preview")+":"+cfg.id;
   marks?.mount(bookmarksPanel,window.mcqBookmarks.index(bank.map(q=>({...q,topic:topicOf(q)}))),{
    initial:searchState.get(stateKey),
    onChange:state=>searchState.set(stateKey,state),
@@ -3814,8 +3824,8 @@ window.ambMcq=(()=>{
     if(window.accounts?.preview){try{localStorage.setItem(key,value)}catch{}}else window.accounts?.save?.(key,value)
    },
    restoreOpen:window.performance?.getEntriesByType?.("navigation")?.[0]?.type==="reload",
-   questions:bank.map(q=>({...q,topic:topicOf(q),options:(q.options||[]).map(o=>({label:pickOption(o),text:o.text})),
-    answer:(q.options||[]).findIndex(o=>pickOption(o)===validKey(q)),explanation:reviewedReasoning(q)?.why||(typeof q.why==="string"?q.why:"")})),
+   questions:bankOf(data,cfg,true).map(q=>({...q,keepSavedAttempts:cfg.id==="obgyn"&&q.archiveOnly===true,topic:topicOf(q),options:(q.options||[]).map(o=>({label:pickOption(o),text:o.text})),
+    answer:(q.options||[]).findIndex(o=>pickOption(o)===validKey(q)),explanation:q.auditReason||reviewedReasoning(q)?.why||(typeof q.why==="string"?q.why:"")})),
    drawMedia:(into,q,review)=>{
     const figures=imageSet({...q,images:[...(q.beforeImages||[]),...(q.images||[]),...(review?[...(q.beforeReferenceImages||[]),...(q.reviewImages||[])]:[])]});
     if(figures)into.append(figures)
@@ -3859,7 +3869,8 @@ window.ambMcq=(()=>{
  }
  function practice(root,ctx,data,spec,topic,questionId){
   const cfg=ctx.cfg,SPECS=cfg.specs;
-  const marks=bookmarks(cfg), progress=read(cfg.practice), isShortcut=Object.hasOwn(shortcutNames,spec);
+  const marks=bookmarks(cfg,data), progress=read(cfg.practice), isShortcut=Object.hasOwn(shortcutNames,spec);
+  if(questionId&&Object.hasOwn(data.practiceAliases||{},questionId))questionId=data.practiceAliases[questionId];
   const systemsAsTopics=cfg.id==="pediatrics";
   const title=questionId?"Question practice":isShortcut?shortcutNames[spec]:systemsAsTopics?(SPECS[spec]||cfg.name):topic||(SPECS[spec]||cfg.name)+" practice";
   const parent=nav(ctx,!questionId&&!systemsAsTopics&&!isShortcut&&spec?["browse",spec]:[]);
@@ -4017,7 +4028,7 @@ window.ambMcq=(()=>{
    const head=el("div",null,"ambmc-meter");head.append(el("strong",e.title),el("span",`${answered}/${items.length} answered`));
    timerNode=el("span",attempt.deadline?"—":"Untimed","ambmc-clock");timerNode.setAttribute("aria-label","Time remaining");head.append(timerNode);
    const layout=el("div",null,"ambmc-exam-layout"),work=el("div",null,"ambmc-exam-work");
-   const card=question(q,{marks:bookmarks(cfg),highlight:{scope:highlightScope,key:ix},number:aliases[ix],selected:attempt.answers[ix],hidden:attempt.hidden?.[key]||[],
+   const card=question(q,{marks:bookmarks(cfg,data),highlight:{scope:highlightScope,key:ix},number:aliases[ix],selected:attempt.answers[ix],hidden:attempt.hidden?.[key]||[],
     onChoose:v=>{if(!attempt.answers[ix]&&validKey(q))chron?.take(q.id);attempt.answers[ix]=v;save();const meter=head.children[1];meter.textContent=qs.filter((_,i)=>attempt.answers[i]).length+"/"+items.length+" answered";const cell=sidebar.querySelectorAll("button")[ix];if(cell){cell.classList.add("answered");cell.setAttribute("aria-label","Question "+aliases[ix]+", answered"+(attempt.flags[ix]?", flagged":""))}},
     onToggle:v=>{
      attempt.hidden??={};attempt.hidden[key]=changeHidden(attempt.hidden[key]||[],v);
@@ -4065,7 +4076,7 @@ window.ambMcq=(()=>{
     if(reviewFilter==="missed"&&(!k||k===selected)||reviewFilter==="flagged"&&!attempt.flags[i]||reviewFilter==="unknown"&&k)return;
     shown++;
     const d=el("details",null,"ambmc-review-card"),tag=!k?"Unscored":!selected?"Unanswered":k===selected?"Correct":"Incorrect";
-    d.append(el("summary","Question "+aliases[i]+" · "+tag+(attempt.flags[i]?" · Flagged":"")),question(q,{selected,reveal:true,marks:bookmarks(cfg)}));
+    d.append(el("summary","Question "+aliases[i]+" · "+tag+(attempt.flags[i]?" · Flagged":"")),question(q,{selected,reveal:true,marks:bookmarks(cfg,data)}));
     out.append(d)
    });
    if(!shown)out.append(notice("No questions in this view."));return out
