@@ -1153,6 +1153,34 @@ body[data-study-block="obgyn"] :is(.ob-wrap,.ambmc) :focus-visible{outline-color
 .cb-card img,.cb-result-options img{max-width:100%;max-height:420px;object-fit:contain}
 @media(max-width:750px){.cb-panels{grid-template-columns:minmax(0,1fr)}.cb-picked{grid-row:1}.cb-selected{max-height:230px}}
 @media(max-width:500px){.cb-result{grid-template-columns:minmax(0,1fr)}.cb-result .cb-button{justify-self:end;grid-row:1}}
+.custom-batch{--cb-new-bg:#fff0df;--cb-new-ink:#8b3706;--cb-new-line:#da934f}
+:is(.dark,[data-theme=dark]) .custom-batch{--cb-new-bg:#442a1b;--cb-new-ink:#ffd2a5;--cb-new-line:#c07c45}
+.cb-search-head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:end}
+.cb-new-button{margin-bottom:6px;white-space:nowrap}
+.cb-new-button,.cb-new-pill{background:var(--cb-new-bg);border:1px solid var(--cb-new-line);color:var(--cb-new-ink)}
+.cb-new-button:is(:hover,:focus-visible){border-color:var(--cb-new-ink)}
+.cb-new-pill{display:inline-flex;width:max-content;align-items:center;border-radius:99px;padding:3px 9px;font-size:.76rem;font-weight:800;line-height:1.4;vertical-align:middle}
+.cb-card .cb-new-pill+.cb-stem,.cb-selected-stem{margin-top:7px}
+.cb-selected li .cb-new-pill{display:inline-flex;margin-block:0 2px}
+.cb-card.cb-personal{border-left:4px solid var(--cb-new-line)}
+.cb-selected li.cb-personal{border-left:3px solid var(--cb-new-line);padding-inline:8px}
+.cb-numbers .cb-personal{background:var(--cb-new-bg);color:var(--cb-new-ink);border-color:var(--cb-new-line)}
+.cb-card summary .cb-new-pill{margin-inline-start:8px}
+.cb-author{display:grid;gap:13px}
+.cb-author-stem,.cb-author-choices legend{font-weight:800}
+.cb-author textarea,.cb-author input[type=text]{display:block;width:100%;box-sizing:border-box;min-width:0;min-height:44px;border:1px solid var(--cb-line);border-radius:9px;background:var(--cb-paper);color:var(--cb-ink);padding:10px;font:inherit}
+.cb-author textarea{margin-top:7px;resize:vertical}
+.cb-author-choices{border:0;padding:0;margin:0;min-width:0;display:grid;gap:7px}
+.cb-author-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;border:1px solid var(--cb-line);border-radius:11px;padding:8px}
+.cb-author-choice,.cb-author-key{display:flex;align-items:center;gap:8px;min-width:0}
+.cb-author-key{min-height:44px;cursor:pointer;font-size:.83rem;white-space:nowrap}
+.cb-author-key input{accent-color:var(--cb-accent);margin:0}
+.cb-letter{font-weight:800;border-radius:6px;background:var(--cb-new-bg);color:var(--cb-new-ink);padding:4px 8px}
+.cb-author-choices>.cb-button{justify-self:start}
+.cb-author-error{font-weight:750!important;color:var(--cb-new-ink)!important}
+.cb-author-error:empty{display:none}
+.ambmc:has(>.cb-editor)>:not(.custom-batch),#view-mcq:has(.cb-editor) :is(#imd-mcq-overview,#mcq-stats-bar,#imd-bookmark-library,#batch-launch,#imd-practice-lanes,#mcq-topic-grid,#mcq-filter-tabs){display:none!important}
+@media(max-width:390px){.cb-search-head{gap:6px}.cb-new-button{padding-inline:7px}.cb-author-row{gap:7px;padding:5px}}
 
 .social-dialog{width:min(94vw,630px);max-height:86dvh;overflow:auto}
 .social-title{margin:0;color:var(--ink);overflow-wrap:anywhere}
@@ -3186,34 +3214,72 @@ window.customBatch=(()=>{
   const tokens=[...new Set(normalize(query.slice(0,240)).split(" ").filter(Boolean))];
   return tokens.length?[...index.values()].filter(q=>tokens.every(t=>q.words.includes(t))):[]
  }
+ const personalId=/^personal-[a-f0-9]{32}$/;
+ const personalLimit=50,maxStem=1300,maxOption=180;
+ const field=(value,max)=>typeof value==="string"?value.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g,"").trim().slice(0,max):"";
+ function cleanPersonal(row){
+  const stem=field(row?.stem,maxStem);
+  if(!stem||!Array.isArray(row?.choices)||row.choices.length<2||row.choices.length>5)return null;
+  const choices=row.choices.map(value=>field(value,maxOption));
+  if(choices.some(t=>!t)||new Set(choices.map(t=>t.toLowerCase())).size!==choices.length)return null;
+  const answer=Number.isInteger(row.answer)&&row.answer>=0&&row.answer<choices.length?row.answer:-1;
+  return {stem,choices,answer}
+ }
+ function extractPersonal(ids,rows,bank){
+  const out=Object.create(null);
+  for(const id of ids){
+   if(Object.keys(out).length>=personalLimit)break;
+   if(typeof id!=="string"||!personalId.test(id)||bank.has(id)||Object.hasOwn(out,id))continue;
+   const row=cleanPersonal(rows?.[id]);if(row)out[id]=row
+  }
+  return out
+ }
+ function batchQuestion(index,personal,id){
+  if(index.has(id))return index.get(id);
+  const row=personal?.[id];if(!row)return;
+  return {id,stem:row.stem,answer:row.answer,personal:true,options:row.choices.map((text,i)=>({label:String.fromCharCode(65+i),text}))}
+ }
+ function newId(){
+  const bytes=new Uint8Array(16);
+  if(window.crypto?.getRandomValues)window.crypto.getRandomValues(bytes);
+  else for(let i=0;i<bytes.length;i++)bytes[i]=Math.floor(Math.random()*256);
+  return "personal-"+Array.from(bytes,x=>x.toString(16).padStart(2,"0")).join("")
+ }
  function restore(value,index){
   let raw;try{raw=JSON.parse(value||"null")}catch{}
-  const clean=v=>[...new Set(Array.isArray(v)?v:[])].filter(id=>index.has(id));
-  const ids=clean(raw?.attempt?.ids), answers=Object.create(null);
+  const array=v=>Array.isArray(v)?v:[];
+  const clean=(v,personal)=>[...new Set(array(v))].filter(id=>index.has(id)||Object.hasOwn(personal,id));
+  const personal=extractPersonal(array(raw?.draft),raw?.personal,index);
+  const snapshot=extractPersonal(array(raw?.attempt?.ids),raw?.attempt?.personal,index);
+  const ids=clean(raw?.attempt?.ids,snapshot), answers=Object.create(null);
   for(const id of ids){
    const pick=raw.attempt.answers?.[id];
-   if(Number.isInteger(pick)&&pick>=0&&pick<index.get(id).options.length)answers[id]=pick
+   if(Number.isInteger(pick)&&pick>=0&&pick<batchQuestion(index,snapshot,id).options.length)answers[id]=pick
   }
   const currentId=raw?.attempt?.ids?.[raw?.attempt?.at];
-  const attempt=ids.length?{ids,answers,at:Math.max(0,ids.indexOf(currentId)),done:raw.attempt.done===true}:null;
-  return {draft:clean(raw?.draft),attempt,view:raw?.view==="exam"&&attempt?"exam":"builder",expanded:raw?.expanded===true}
+  const attempt=ids.length?{ids,answers,at:Math.max(0,ids.indexOf(currentId)),done:raw.attempt.done===true,personal:snapshot}:null;
+  return {draft:clean(raw?.draft,personal),personal,attempt,view:raw?.view==="exam"&&attempt?"exam":"builder",expanded:raw?.expanded===true}
  }
  function score(attempt,index){
-  const graded=attempt.ids.filter(id=>Number.isInteger(index.get(id).answer)&&index.get(id).answer>=0);
-  return {right:graded.filter(id=>attempt.answers[id]===index.get(id).answer).length,total:graded.length,unanswered:attempt.ids.filter(id=>!Object.hasOwn(attempt.answers,id)).length,unscored:attempt.ids.length-graded.length}
+  const key=id=>batchQuestion(index,attempt.personal,id)?.answer;
+  const graded=attempt.ids.filter(id=>Number.isInteger(key(id))&&key(id)>=0);
+  return {right:graded.filter(id=>attempt.answers[id]===key(id)).length,total:graded.length,unanswered:attempt.ids.filter(id=>!Object.hasOwn(attempt.answers,id)).length,unscored:attempt.ids.length-graded.length}
  }
  function mount(root,{block,questions,read,write,restoreOpen=false,drawMedia,onStart,onExit}){
   const key=keyFor(block),index=buildIndex(questions),state=restore(read(key),index);
-  let open=restoreOpen&&state.expanded, mode=open?state.view:"builder", query="", limit=25, notices="", confirmAction="", activeSearch, listed, picked, searchStatus, feedback, resultShown=false;
+  let open=restoreOpen&&state.expanded, mode=open?state.view:"builder", query="", limit=25, notices="", confirmAction="", activeSearch, listed, picked, searchStatus, feedback, resultShown=false, editingId=null;
   const save=()=>write(key,JSON.stringify({...state,view:mode,expanded:open}));
   const scroll=()=>{if(root.isConnected)root.scrollIntoView?.({block:"start"})};
   const displayCount=()=>state.draft.length+" selected";
+  const badge=()=>n("span","New Question","cb-new-pill");
+  const mark=(el,q)=>{if(q.personal)el.className+=" cb-personal";return el};
   const actions=(...kids)=>{const d=n("div",null,"cb-actions");d.append(...kids);return d};
   const heading=(title,copy)=>{const d=n("div");d.append(n("h2",title),n("p",copy));return d};
   function edit(id,add){
    const has=state.draft.includes(id);
-   if(!index.has(id)||has===add)return;
+   if(!batchQuestion(index,state.personal,id)||has===add)return;
    state.draft=add?[...state.draft,id]:state.draft.filter(x=>x!==id);
+   if(!add)delete state.personal[id];
    notices=add?"Question added.":"Question removed.";save();refreshBuilder();
    const button=[...listed.querySelectorAll("button[data-question-id]")].find(b=>b.dataset.questionId===id);
    (button||activeSearch).focus({preventScroll:true})
@@ -3237,10 +3303,15 @@ window.customBatch=(()=>{
    searchStatus.textContent=query.trim()?matches.length+" matching question"+(matches.length===1?"":"s"):"Enter keywords to search this block’s MCQs.";
    const h=n("h3","Your batch · "+displayCount());picked.append(h);
    const subtitle=root.querySelector(".cb-banner p"); if(subtitle)subtitle.textContent=state.draft.length?displayCount()+" · Add or remove questions anytime.":"Search MCQs, pick your questions, and take a custom exam.";
-   if(!state.draft.length)picked.append(n("p","Add questions from the search results."));
+   if(!state.draft.length)picked.append(n("p","Search the bank or write a new question."));
    if(state.draft.length){
     const ol=n("ol",null,"cb-selected");
-    for(const id of state.draft){const q=index.get(id),row=n("li"), remove=button("Remove",()=>edit(id,false));remove.setAttribute("aria-label","Remove "+q.stem);row.append(n("span",q.stem),remove);ol.append(row)}
+    for(const id of state.draft){
+     const q=batchQuestion(index,state.personal,id),row=mark(n("li"),q),remove=button("Remove",()=>edit(id,false));
+     remove.setAttribute("aria-label","Remove "+q.stem);
+     if(q.personal)row.append(badge());
+     row.append(n("span",q.stem,"cb-selected-stem"),actions(...(q.personal?[button("Edit question",()=>openEditor(id))]:[]),remove));ol.append(row)
+    }
     picked.append(ol)
    }
    const begin=button("Start batch exam",()=>{
@@ -3256,19 +3327,61 @@ window.customBatch=(()=>{
   }
   function start(){
    if(!state.draft.length)return;
-   state.attempt={ids:state.draft.slice(),answers:Object.create(null),at:0,done:false};
+   state.attempt={ids:state.draft.slice(),personal:Object.fromEntries(Object.entries(state.personal)),answers:Object.create(null),at:0,done:false};
    mode="exam";confirmAction="";resultShown=false;save();onStart?.();draw();scroll()
+  }
+  function openEditor(id=null){
+   editingId=id;mode="editor";notices="";confirmAction="";draw();scroll();root.querySelector("textarea")?.focus({preventScroll:true})
+  }
+  function closeEditor(message=""){
+   editingId=null;mode="builder";notices=message;save();draw();scroll();root.querySelector(".cb-new-button")?.focus({preventScroll:true})
+  }
+  function editor(){
+   const saved=state.personal[editingId],available=!!saved||Object.keys(state.personal).length<personalLimit;
+   const header=n("header",null,"cb-banner"),copy=heading(saved?"Edit question":"New Question","Write a question for your own batch. It won’t be added to the shared bank.");
+   header.append(copy,button("Back to builder",()=>closeEditor()));root.append(header);
+   if(!available){root.append(n("p","This batch can hold up to "+personalLimit+" student-written questions. Remove one to add another.","cb-card"));return}
+   const form=n("form",null,"cb-card cb-author cb-personal");form.noValidate=true;form.append(badge());
+   const stemLabel=n("label","Question","cb-author-stem"),stem=n("textarea");stem.placeholder="Type your question here…";stem.maxLength=maxStem;stem.rows=4;stem.value=saved?.stem||"";stemLabel.append(stem);form.append(stemLabel);
+   const fs=n("fieldset",null,"cb-author-choices");fs.append(n("legend","Answer choices"));
+   fs.append(n("p","Enter at least two choices. Mark a correct answer if you want the question scored."));
+   const inputs=[],checks=[];
+   for(let i=0;i<5;i++){
+    const letter=String.fromCharCode(65+i),row=n("div",null,"cb-author-row"),choice=n("label",null,"cb-author-choice"),txt=n("input"),key=n("label",null,"cb-author-key"),radio=n("input");
+    txt.type="text";txt.maxLength=maxOption;txt.placeholder="Type option "+letter+"…";txt.value=saved?.choices[i]||"";txt.setAttribute("aria-label","Option "+letter);
+    radio.type="radio";radio.name="cb-personal-key";radio.checked=saved?.answer===i;radio.setAttribute("aria-label","Mark option "+letter+" correct");
+    choice.append(n("span",letter,"cb-letter"),txt);key.append(radio,n("span","Correct"));row.append(choice,key);fs.append(row);inputs.push(txt);checks.push(radio)
+   }
+   fs.append(button("Clear correct answer",()=>{for(const radio of checks)radio.checked=false}));form.append(fs);
+   const error=n("p",null,"cb-author-error");error.setAttribute("role","alert");
+   const submit=button(saved?"Save changes":"Add to your batch exam",()=>{},true);submit.type="submit";form.append(error,actions(submit,button("Cancel",()=>closeEditor())));
+   form.addEventListener("submit",event=>{
+    event.preventDefault();error.textContent="";
+    const values=inputs.map(input=>field(input.value,maxOption)),selected=checks.findIndex(input=>input.checked);
+    if(!field(stem.value,maxStem)){error.textContent="Enter a question.";stem.focus();return}
+    const choices=values.filter(Boolean);
+    if(choices.length<2){error.textContent="Enter at least two answer choices.";inputs[values.findIndex(v=>!v)].focus();return}
+    if(selected>=0&&!values[selected]){error.textContent="Enter text for the option marked correct, or clear the correct answer.";inputs[selected].focus();return}
+    const row=cleanPersonal({stem:stem.value,choices,answer:selected<0?-1:values.slice(0,selected).filter(Boolean).length});
+    if(!row){error.textContent="Use different text for each answer choice.";return}
+    let id=editingId;if(!saved){do{id=newId()}while(state.personal[id]||state.attempt?.personal?.[id]||index.has(id))}
+    state.personal[id]=row;if(!saved)state.draft.push(id);
+    closeEditor(saved?"Question updated.":"New question added to your batch.")
+   });
+   root.append(form)
   }
   function builder(){
    const panels=n("div",null,"cb-panels"), search=n("section",null,"cb-search"), label=n("label","Search MCQs");
    activeSearch=n("input");activeSearch.type="search";activeSearch.value=query;activeSearch.maxLength=240;activeSearch.placeholder="e.g. harsh holosystolic murmur";label.append(activeSearch);
    searchStatus=n("p",null,"cb-status");searchStatus.setAttribute("role","status");
    listed=n("div",null,"cb-results");picked=n("section",null,"cb-picked");feedback=n("p",null,"cb-live");feedback.setAttribute("role","status");picked.setAttribute("aria-label","Edit your batch");
-   search.append(label,searchStatus,listed);panels.append(search,picked);root.append(feedback,panels);
+   const launch=button("＋ New Question",()=>openEditor());launch.className+=" cb-new-button";
+   const searchHead=n("div",null,"cb-search-head");searchHead.append(label,launch);
+   search.append(searchHead,searchStatus,listed);panels.append(search,picked);root.append(feedback,panels);
    activeSearch.addEventListener("input",()=>{query=activeSearch.value;limit=25;refreshBuilder()});refreshBuilder();
   }
   function exam(){
-   const a=state.attempt,s=score(a,index),q=index.get(a.ids[a.at]);
+   const a=state.attempt,s=score(a,index),q=batchQuestion(index,a.personal,a.ids[a.at]);
    const edit=button("Back to builder",()=>{mode="builder";resultShown=false;confirmAction="";save();onExit?.();draw();scroll()});
    const header=n("header",null,"cb-banner");header.append(heading("Your custom batch exam",a.done?"Submitted":(a.ids.length-s.unanswered)+"/"+a.ids.length+" answered · Answers hidden until submission"),edit);root.append(header);
    if(a.done){
@@ -3276,9 +3389,10 @@ window.customBatch=(()=>{
     summary.append(n("h3",s.total?s.right+"/"+s.total+" correct":"No scored questions"),n("p",s.unanswered+" unanswered · "+s.unscored+" unscored"));
     summary.append(button(resultShown?"Hide review":"Review answers",()=>{resultShown=!resultShown;draw()}));root.append(summary);
     if(resultShown)for(const [i,id] of a.ids.entries()){
-     const q=index.get(id), details=n("details",null,"cb-card"), chosen=a.answers[id], correct=q.answer;
+     const q=batchQuestion(index,a.personal,id), details=mark(n("details",null,"cb-card"),q), chosen=a.answers[id], correct=q.answer;
      const verdict=correct<0?"Unscored":chosen===undefined?"Unanswered":chosen===correct?"Correct":"Incorrect";
-     details.append(n("summary","Question "+(i+1)+" · "+verdict),n("p",q.stem,"cb-stem"));drawMedia?.(details,q,true);
+     const reviewTitle=n("summary");reviewTitle.append(n("span","Question "+(i+1)+" · "+verdict));if(q.personal)reviewTitle.append(badge());details.append(reviewTitle);
+     details.append(n("p",q.stem,"cb-stem"));drawMedia?.(details,q,true);
      const l=n("ul");for(const [j,c] of q.options.entries())l.append(n("li",c.label+". "+c.text+(j===chosen?" · Your answer":"")+(j===correct?" · Keyed answer":"")));
      details.append(l);if(q.explanation)details.append(n("p",q.explanation));root.append(details)
     }
@@ -3286,9 +3400,9 @@ window.customBatch=(()=>{
    }
    const move=(i)=>{a.at=i;confirmAction="";save();draw();root.querySelector("[data-custom-batch-stem]")?.focus({preventScroll:true});scroll()};
    const navigator=n("nav",null,"cb-numbers");navigator.setAttribute("aria-label","Custom exam questions");
-   a.ids.forEach((id,i)=>{const b=button(String(i+1),()=>move(i));b.setAttribute("aria-label","Question "+(i+1)+(Object.hasOwn(a.answers,id)?", answered":", not answered"));if(i===a.at)b.setAttribute("aria-current","step");navigator.append(b)});
-   const card=n("section",null,"cb-card"), stem=n("h3",q.stem,"cb-stem");
-   stem.dataset.customBatchStem="";stem.tabIndex=-1;card.append(n("p","Question "+(a.at+1)+" of "+a.ids.length),stem);drawMedia?.(card,q);
+   a.ids.forEach((id,i)=>{const b=mark(button(String(i+1),()=>move(i)),batchQuestion(index,a.personal,id));b.setAttribute("aria-label","Question "+(i+1)+(a.personal?.[id]?", New Question":"")+(Object.hasOwn(a.answers,id)?", answered":", not answered"));if(i===a.at)b.setAttribute("aria-current","step");navigator.append(b)});
+   const card=mark(n("section",null,"cb-card"),q), stem=n("h3",q.stem,"cb-stem");
+   stem.dataset.customBatchStem="";stem.tabIndex=-1;card.append(n("p","Question "+(a.at+1)+" of "+a.ids.length));if(q.personal)card.append(badge());card.append(stem);drawMedia?.(card,q);
    if(q.options.length){
     const fs=n("fieldset",null,"cb-options");fs.append(n("legend","Choose one answer"));
     for(const [i,c] of q.options.entries()){
@@ -3305,8 +3419,9 @@ window.customBatch=(()=>{
    }
   }
   function draw(){
-   root.className="custom-batch"+(open&&mode==="exam"?" cb-exam":"");root.replaceChildren();
+   root.className="custom-batch"+(open&&mode==="exam"?" cb-exam":open&&mode==="editor"?" cb-editor":"");root.replaceChildren();
    if(open&&mode==="exam"&&state.attempt){exam();return}
+   if(open&&mode==="editor"){editor();return}
    const banner=n("div",null,"cb-banner");const toggle=button(open?"Close builder":"Build your batch exam →",()=>{open=!open;confirmAction="";save();draw();(open?activeSearch:root.querySelector("button"))?.focus({preventScroll:true})},!open);
    toggle.setAttribute("aria-expanded",String(open));banner.append(heading("Build your batch exam",state.draft.length?displayCount()+" · Add or remove questions anytime.":"Search MCQs, pick your questions, and take a custom exam."),toggle);root.append(banner);if(open)builder()
   }
