@@ -3508,7 +3508,8 @@ window.ambMcq=(()=>{
   const nextCard=cardIndex<0?null:cards[cardIndex+1];
   const anyInCard=cardIndex>=0&&cards[cardIndex].items.some(q=>!practiceResult(q,progress));
   const freshOnly=anyInCard||(cfg.id==="obgyn"&&(spec==="keyed"||spec==="new"));
-  const qs=bank.filter(q=>{
+  const position=window.mcqRefreshPosition, scope=position?.scope(), resume=position?.take("practice");
+  let qs=bank.filter(q=>{
    if(questionId)return q.id===questionId;
    if(spec==="new")return Boolean(validKey(q))&&!practiceResult(q,progress);
    if(spec==="solved")return practiceResult(q,progress)==="right";
@@ -3518,13 +3519,27 @@ window.ambMcq=(()=>{
    if(spec==="keyed")return Boolean(validKey(q));
    return (!spec||q.specialty===spec)&&(systemsAsTopics||!topic||topicOf(q)===topic);
   });
+  if(typeof resume?.id==="string"&&Array.isArray(resume.queue)&&resume.queue.length<=4000&&(!questionId||questionId===resume.id)){
+   const byId=new Map(bank.map(q=>[q.id,q]));
+   const queue=[...new Set(resume.queue)].map(id=>byId.get(id)).filter(q=>q&&(!questionId||q.id===questionId));
+   if(queue.some(q=>q.id===resume.id))qs=queue;
+  }
   if(!qs.length){
    root.append(notice(spec==="missed"?"No missed questions. Incorrect practice answers will appear here.":spec==="solved"?"No correctly answered questions yet.":freshOnly?"No new questions remain in this set.":"There are no questions in this topic."));
    if(freshOnly&&cardIndex>=0&&nextCard)root.append(back("Next topic: "+nextCard.topic,nav(ctx,cardRoute(cfg,nextCard)),"button primary"));
    return
   }
   const chron=window.studyGrowth?.clock(cfg.id);
-  let ix=Math.max(0,qs.findIndex(q=>!practiceResult(q,progress))),sel=null,checked=false,hidden=[];
+  const previous=qs.findIndex(q=>q.id===resume?.id);
+  let ix=previous>=0?previous:Math.max(0,qs.findIndex(q=>!practiceResult(q,progress))),sel=null,checked=false,hidden=[];
+  const restored=qs[ix], restoredKey=validKey(restored), savedResult=practiceResult(restored,progress);
+  if(previous>=0&&resume.checked===true){
+   const picked=restored.options?.some(o=>o.label===resume.sel);
+   if((restoredKey&&picked&&savedResult===(resume.sel===restoredKey?"right":"wrong"))||(!restoredKey&&savedResult==="reviewed")){
+    checked=true;sel=picked?resume.sel:null;
+   }
+  }
+  const queueIds=qs.map(q=>q.id);
   const view=el("div"),highlightScope={};
   function setFocus(target){
    if(target==="question")scrollToHeading(view);
@@ -3537,6 +3552,7 @@ window.ambMcq=(()=>{
   function draw(focus=null){
    view.replaceChildren();
    ix=Math.max(0,Math.min(ix,qs.length-1));const q=qs[ix],key=validKey(q);
+   position?.save("practice",{id:q.id,queue:queueIds,sel,checked},scope);
    chron?.show(q,"Practice",ix,Boolean(key&&!checked));
    const tally=el("div",null,"ambmc-meter");tally.append(el("strong",`${ix+1} of ${qs.length}`),el("span",key?"Choose an answer for instant feedback":"Source review · not scored"));
    function reveal(val){
@@ -5939,12 +5955,15 @@ window.guestStudy=(()=>{
   head.append(n("span",title.toUpperCase()+" · GUEST PREVIEW","eyebrow"),n("h1","MCQ practice"),n("p","Try 10 questions for this block. A free account unlocks the rest and saves your progress."));
   const working=n("div"), status=n("p","Loading guest questions…");
   status.setAttribute("role","status");working.append(status);root.append(head,working);target.replaceChildren(root);
-  const s=state(block);
+  const s=state(block), position=window.mcqRefreshPosition, scope=position?.scope();
   data(block).then(questions=>{
    if(!root.isConnected||accounts.identity())return;
+   const previous=position?.take("guest"), index=questions.findIndex(q=>q.id===previous?.id);
+   if(index>=0)s.index=index;
    function draw(focus){
     if(!root.isConnected||accounts.identity())return;
     const q=questions[s.index],mark=s.answers.get(q.id),card=n("section",null,"ambmc-card guest-study-card");
+    position?.save("guest",{id:q.id},scope);
     const count=n("div",null,"ambmc-meter");
     count.append(n("strong","Question "+(s.index+1)+" of "+limit),n("span",s.answers.size+" answered"));
     const stem=n("h2",q.stem);stem.tabIndex=-1;
@@ -6304,6 +6323,29 @@ function readModule(mode){
  return cachedModules.get(mode);
 }
 let activeViewer=null;
+// Session-only navigation: never sync this checkpoint as study progress.
+window.mcqRefreshPosition=(()=>{
+ const key="exam-library-current-mcq-v1", startHash=location.hash;
+ let initial=null;
+ try{if(window.performance?.getEntriesByType?.("navigation")[0]?.type==="reload"||window.performance?.navigation?.type===1)initial=JSON.parse(sessionStorage.getItem(key)||"null");}catch{}
+ const scope=()=>({path:location.hash,owner:accounts.identity()||null});
+ function take(kind){
+  if(!initial||location.hash!==startHash)return null;
+  const place=scope();
+  if(initial.path!==place.path||initial.owner!==place.owner||initial.kind!==kind)return null;
+  const row=initial.row;initial=null;return row;
+ }
+ function save(kind,row,place=scope()){
+  const here=scope();
+  if(place.path!==here.path||place.owner!==here.owner)return;
+  try{
+   if(row===null){sessionStorage.removeItem(key);return;}
+   const data=JSON.stringify({...place,kind,row});
+   if(data.length<=84000)sessionStorage.setItem(key,data);
+  }catch{}
+ }
+ return Object.freeze({scope,take,save});
+})();
 // One scroll sensor works in the shell and the sandboxed IMD MCQ document.
 let mobileQuestionRoute=false;
 const compactQuestionQuery="(max-width:1180px), (any-pointer:coarse)";
@@ -6534,6 +6576,7 @@ async function openWorkspaceAnki(close){
 function viewModule(slot,mode,growthTarget=null){
  const owner=libraryAccount;
  if(owner!==accounts.identity()||(!owner&&mode!=="osce"))return;
+ const place=window.mcqRefreshPosition.scope();
  const status=el("p","loading","Loading "+(mode==="mcq"?"MCQ practice":"OSCE stations")+"…");
  status.setAttribute("role","status");slot.replaceChildren(status);
  Promise.all([readModule(mode),accounts.ready(),mode==="mcq"?studyAnki.manifest():null]).then(([html,,ankiCards])=>{
@@ -6556,11 +6599,13 @@ function viewModule(slot,mode,growthTarget=null){
     parent.postMessage({type:"study-mobile-toolbar",channel:toolbarChannel,collapsed},"*");
    },{compact:imdCompact,onQuestion:active=>parent.postMessage({type:"study-mcq-reading",channel:toolbarChannel,active},"*")});
    if(mobileScroll){mobileScroll.bindInput();document.addEventListener("scroll",e=>{if(e.target===document.getElementById("view-mcq")||e.target===document)mobileScroll.read()},{capture:true,passive:true});document.addEventListener("DOMContentLoaded",mobileScroll.check,{once:true});document.addEventListener("keydown",e=>{if(e.key==="Tab"&&!imdCompact?.matches)mobileScroll.reset()})}`:'';
+   const positionSeed=mode==="mcq"?
+    'window.imdRefreshPlace='+JSON.stringify(window.mcqRefreshPosition.take("imd")).replace(/</g,"\\u003c")+';window.imdSavePlace=row=>parent.postMessage({type:"study-imd-position",row,channel:'+JSON.stringify(channel)+'},"*");':'';
    const growthSeed=mode==="mcq"&&typeof createStudyClock==="function"?
     'window.studyGrowthTarget='+JSON.stringify(growthTarget).replace(/</g,"\\u003c")+';window.studyGrowthClock=('+createStudyClock.toString()+')(row=>parent.postMessage({type:"study-growth-time",channel:'+JSON.stringify(channel)+',row},"*"));':'';
    const cursorSeed=typeof applyStudyCursorArt==="function"?'window.applyStudyCursorArt=('+applyStudyCursorArt.toString()+');':'';
    const frameInsets=`<style>:root{--study-frame-top:${studyInsets.top}px;--study-frame-left:${studyInsets.left}px}#view-mcq,#view-home,#view-quiz{padding-block-start:var(--study-frame-top);padding-inline-start:var(--study-frame-left);scroll-padding-block-start:var(--study-frame-top)}html.imd-mcq-bars-hidden .imd-portal-top{visibility:hidden;pointer-events:none}@media ${compactQuestionQuery}{.imd-portal-top{position:static!important}}</style>`;
-   const prefix=policy+frameInsets+'<script>('+bridge.toString()+')('+seed+','+JSON.stringify(channel)+');'+ankiSeed+bookmarkSeed+guestSeed+scrollSeed+growthSeed+cursorSeed+'</'+'script><style>body{overscroll-behavior:contain} html{scrollbar-width:thin}</style>'+(window.studyTheme?.frameMarkup(channel,mode)||'')+'<style>'+(window.studyRewardFrameCSS||'')+'</style>';
+   const prefix=policy+frameInsets+'<script>('+bridge.toString()+')('+seed+','+JSON.stringify(channel)+');'+ankiSeed+bookmarkSeed+guestSeed+scrollSeed+positionSeed+growthSeed+cursorSeed+'</'+'script><style>body{overscroll-behavior:contain} html{scrollbar-width:thin}</style>'+(window.studyTheme?.frameMarkup(channel,mode)||'')+'<style>'+(window.studyRewardFrameCSS||'')+'</style>';
    frame.addEventListener("load",()=>{
     status.remove();window.studyTheme?.syncFrame(frame);window.studyRewards?.syncFrame(frame);if(activeViewer?.frame===frame)sendStudyInsets(activeViewer);
     if(mode==="mcq"&&activeViewer?.frame===frame&&owner===accounts.identity())
@@ -6568,7 +6613,7 @@ function viewModule(slot,mode,growthTarget=null){
    },{once:true});
    frame.srcdoc=html.replace(/<head[^>]*>/i,m=>m+prefix);
    slot.append(frame);
-   activeViewer={frame,channel,account:accounts.identity(),mode,ankiCards};
+   activeViewer={frame,channel,account:accounts.identity(),mode,ankiCards,place};
  }).catch(()=>{
    if(!slot.isConnected||accounts.identity()!==owner||libraryAccount!==owner)return;
    status.textContent="This practice section couldn’t load.";
@@ -6585,6 +6630,17 @@ addEventListener("message",e=>{
  }
  if(x?.type==="study-mobile-toolbar"&&x.channel===v.channel&&v.mode==="mcq"&&typeof x.collapsed==="boolean")return mobileToolbar(x.collapsed);
  if(x?.type==="study-mcq-reading"&&x.channel===v.channel&&v.mode==="mcq"&&typeof x.active==="boolean")return mcqReadingState(x.active);
+ if(x?.type==="study-imd-position"&&x.channel===v.channel&&v.mode==="mcq"&&v.account===accounts.identity()){
+  const row=x.row, id=value=>typeof value==="string"&&/^[a-zA-Z0-9_-]{1,100}$/.test(value);
+  if(row===null)return window.mcqRefreshPosition.save("imd",null,v.place);
+  if(!row||typeof row!=="object")return;
+  if(row.mode==="batches")return window.mcqRefreshPosition.save("imd",{mode:"batches"},v.place);
+  if(row.mode==="batch"&&typeof row.name==="string"&&row.name.length<=200&&Number.isInteger(row.index)&&row.index>=0&&row.index<=250)
+   return window.mcqRefreshPosition.save("imd",{mode:row.mode,name:row.name,index:row.index,summary:row.summary===true},v.place);
+  if(row.mode==="practice"&&id(row.id)&&Array.isArray(row.queue)&&row.queue.length<=1500&&row.queue.every(id)&&row.queue.includes(row.id))
+   return window.mcqRefreshPosition.save("imd",{mode:row.mode,id:row.id,queue:row.queue,card:id(row.card)?row.card:null,lane:id(row.lane)?row.lane:"all",domain:typeof row.domain==="string"?row.domain.slice(0,120):"All",title:typeof row.title==="string"?row.title.slice(0,140):"Practice",replay:row.replay===true,answered:row.answered===true},v.place);
+  return;
+ }
  if(x?.type==="study-social-activity"&&x.channel===v.channel&&v.account===accounts.identity())return window.studySocial?.noteActivity?.();
  if(x?.type==="imd-source-page")return openPdf(x.page);
  if(x?.type==="study-growth-time"&&x.channel===v.channel&&v.mode==="mcq"&&v.account===accounts.identity())
