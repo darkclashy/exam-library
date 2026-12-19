@@ -1,0 +1,25 @@
+{
+  "id": "./",
+  "name": "University Exam Library",
+  "short_name": "Exam Library",
+  "description": "University exam practice by program, year and block.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f7f8f2",
+  "theme_color": "#142722",
+  "icons": [
+    {
+      "src": "./library-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./library-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

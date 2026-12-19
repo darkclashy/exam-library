@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Explore university exam practice by program, year and block."><title>University Exam Library</title><script>try{if(localStorage.getItem('exam-library-theme-v1')==='dark')document.documentElement.dataset.theme='dark'}catch{}</script><style>:root{--ink:#192824;--muted:#49605a;--dark:#142722;--green:#286350;--line:#dce5dd;--paper:#f7f8f2;--white:#fff;--lime:#d8ef96;font:16px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink);background:var(--paper)}*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;grid-template-columns:250px minmax(0,1fr)}a{color:inherit}button,a{-webkit-tap-highlight-color:transparent}a:focus-visible,button:focus-visible{outline:3px solid #967016;outline-offset:4px}.skip{position:absolute;z-index:5;left:12px;top:-100px;background:white;padding:12px}.skip:focus{top:12px}.rail{padding:30px 22px;color:#ecf2e9;background:var(--dark);display:flex;flex-direction:column;gap:17px}.brand{display:flex;align-items:center;gap:12px;text-decoration:none;font-weight:780;font-size:20px;letter-spacing:-.025em}.brandmark{display:grid;place-items:center;width:42px;height:42px;flex:none;border-radius:12px;background:var(--lime);color:var(--dark);font-size:25px}.brand small,.rail-caption,.top-label,.eyebrow{display:block;font-size:10px;letter-spacing:.15em;font-weight:800}.brand small{color:#abc3b6;font-size:8.5px}.rail-caption{color:#a9c0b5;margin:37px 0 0;padding-left:6px}.rail nav{display:grid;gap:8px}.step{display:flex;align-items:center;gap:10px;border-radius:9px;padding:8px 7px;color:#b7c9c0;text-decoration:none;font-size:13px}.step b{display:grid;place-items:center;background:#254137;color:#c6dbd0;font-size:10px;width:26px;height:26px;border-radius:50%;flex:none}.step.current{background:#29463a;color:white;font-weight:700}.step.current b{background:var(--lime);color:var(--dark)}.step span{overflow-wrap:anywhere}.rail-foot{margin-top:auto;padding:10px 4px 0;color:#bdd0c5;font-size:12px;display:flex;align-items:center;gap:7px}.rail-foot span{width:7px;height:7px;background:var(--lime);border-radius:50%}main{max-width:1500px;width:100%;min-width:0;padding:0 clamp(19px,4vw,62px);margin:auto;align-self:start}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:25px 0;color:var(--muted);font-size:13px;min-height:72px}.top nav{display:flex;align-items:center;flex-wrap:wrap;gap:6px 9px}.top nav a{text-decoration:none}.top nav a:hover{text-decoration:underline}.top nav span[aria-current]{font-weight:720;color:var(--ink)}.top-label{white-space:nowrap}.hero{min-height:240px;background:#e2eddf;border:1px solid #d7e5d4;border-radius:22px;position:relative;overflow:hidden;display:flex;align-items:center;padding:32px clamp(22px,4vw,47px);isolation:isolate}.hero:after{content:"";position:absolute;width:420px;height:420px;right:-82px;top:-93px;border:1px solid #a8c1ab;border-radius:50%;background:repeating-radial-gradient(circle at center,#a8c1ab 0 1px,transparent 2px 21px);opacity:.6;z-index:-1;mask-image:linear-gradient(90deg,transparent,#000 70%)}.hero>div{max-width:640px}.hero .eyebrow{color:#2e5f4e}.hero h1{font-size:clamp(36px,5.6vw,68px);line-height:1.03;margin:10px 0 13px;letter-spacing:-.064em;text-wrap:balance}.hero p{color:#365349;margin:0;font-size:clamp(15px,2vw,18px);max-width:49ch}.section-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:30px 0 13px}.section-head h2{font-size:23px;letter-spacing:-.035em;margin:0}.count{font-size:12px;color:var(--muted);white-space:nowrap}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:14px}.card{border:1px solid var(--line);background:white;border-radius:16px;padding:18px;display:flex;align-items:center;gap:14px;min-width:0;text-decoration:none;transition:background .15s,border-color .15s,transform .15s}.card:hover{border-color:#76a28a;background:#f6fcf6;transform:translateY(-2px)}.card .icon{width:45px;height:45px;border-radius:12px;display:grid;place-items:center;background:#edf4eb;flex:none;font-size:20px;color:var(--green);font-weight:800}.card .info{flex:1;min-width:0}.card strong{display:block;font-size:17px}.card small{display:block;color:var(--muted);font-size:13px;margin-top:2px}.arrow{color:var(--green);font-size:21px}.tabs{display:flex;gap:7px;flex-wrap:wrap;margin:24px 0 12px}.tab{padding:9px 13px;border-radius:100px;text-decoration:none;font-size:13px;font-weight:700;border:1px solid var(--line);background:white}.tab:hover{border-color:#7ea694}.tab[aria-current]{background:var(--dark);color:white;border-color:var(--dark)}.pane{background:white;border:1px solid var(--line);border-radius:16px;padding:21px}.pane h2{margin:0 0 5px;letter-spacing:-.025em;font-size:24px}.pane p{margin:0;color:var(--muted);max-width:60ch}.actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:15px}.button{display:inline-flex;align-items:center;gap:8px;text-decoration:none;cursor:pointer;padding:10px 14px;border-radius:9px;background:var(--dark);border:1px solid var(--dark);color:white;font:700 13px/1.3 system-ui}.button.secondary{background:#f6f8f4;color:var(--dark);border-color:var(--line)}.button:hover{box-shadow:0 0 0 2px #bdd2c2}.viewer{margin-top:16px}.viewer iframe{display:block;width:100%;height:max(560px,75vh);border:1px solid var(--line);border-radius:12px;background:#fff}.viewer p{margin:12px 0}.compact .hero{min-height:170px}.compact .hero h1{font-size:clamp(34px,5vw,50px)}footer{border-top:1px solid var(--line);margin:42px 0 18px;padding-top:15px;color:var(--muted);font-size:12px;display:flex;justify-content:space-between;gap:12px}@media(max-width:740px){body{grid-template-columns:minmax(0,1fr)}.rail{padding:14px 19px;display:block}.brand{font-size:17px}.brandmark{width:34px;height:34px;font-size:20px;border-radius:9px}.rail-caption,.rail nav,.rail-foot,.top-label{display:none}.top{min-height:58px;padding:15px 0}.hero{min-height:205px;border-radius:16px}.hero:after{right:-225px;opacity:.4}.compact .hero{min-height:128px}.pane{padding:16px}.viewer{margin-left:-7px;margin-right:-7px}.viewer iframe{height:max(560px,70dvh)}footer{flex-direction:column;gap:2px}}@media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important}}
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Explore university exam practice by program, year and block."><title>University Exam Library</title><link rel="manifest" href="./library.webmanifest"><link rel="apple-touch-icon" href="./library-icon-180.png"><meta name="apple-mobile-web-app-title" content="Exam Library"><meta name="theme-color" content="#142722"><script>try{if(localStorage.getItem('exam-library-theme-v1')==='dark')document.documentElement.dataset.theme='dark'}catch{}</script><style>:root{--ink:#192824;--muted:#49605a;--dark:#142722;--green:#286350;--line:#dce5dd;--paper:#f7f8f2;--white:#fff;--lime:#d8ef96;font:16px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink);background:var(--paper)}*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;grid-template-columns:250px minmax(0,1fr)}a{color:inherit}button,a{-webkit-tap-highlight-color:transparent}a:focus-visible,button:focus-visible{outline:3px solid #967016;outline-offset:4px}.skip{position:absolute;z-index:5;left:12px;top:-100px;background:white;padding:12px}.skip:focus{top:12px}.rail{padding:30px 22px;color:#ecf2e9;background:var(--dark);display:flex;flex-direction:column;gap:17px}.brand{display:flex;align-items:center;gap:12px;text-decoration:none;font-weight:780;font-size:20px;letter-spacing:-.025em}.brandmark{display:grid;place-items:center;width:42px;height:42px;flex:none;border-radius:12px;background:var(--lime);color:var(--dark);font-size:25px}.brand small,.rail-caption,.top-label,.eyebrow{display:block;font-size:10px;letter-spacing:.15em;font-weight:800}.brand small{color:#abc3b6;font-size:8.5px}.rail-caption{color:#a9c0b5;margin:37px 0 0;padding-left:6px}.rail nav{display:grid;gap:8px}.step{display:flex;align-items:center;gap:10px;border-radius:9px;padding:8px 7px;color:#b7c9c0;text-decoration:none;font-size:13px}.step b{display:grid;place-items:center;background:#254137;color:#c6dbd0;font-size:10px;width:26px;height:26px;border-radius:50%;flex:none}.step.current{background:#29463a;color:white;font-weight:700}.step.current b{background:var(--lime);color:var(--dark)}.step span{overflow-wrap:anywhere}.rail-foot{margin-top:auto;padding:10px 4px 0;color:#bdd0c5;font-size:12px;display:flex;align-items:center;gap:7px}.rail-foot span{width:7px;height:7px;background:var(--lime);border-radius:50%}main{max-width:1500px;width:100%;min-width:0;padding:0 clamp(19px,4vw,62px);margin:auto;align-self:start}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:25px 0;color:var(--muted);font-size:13px;min-height:72px}.top nav{display:flex;align-items:center;flex-wrap:wrap;gap:6px 9px}.top nav a{text-decoration:none}.top nav a:hover{text-decoration:underline}.top nav span[aria-current]{font-weight:720;color:var(--ink)}.top-label{white-space:nowrap}.hero{min-height:240px;background:#e2eddf;border:1px solid #d7e5d4;border-radius:22px;position:relative;overflow:hidden;display:flex;align-items:center;padding:32px clamp(22px,4vw,47px);isolation:isolate}.hero:after{content:"";position:absolute;width:420px;height:420px;right:-82px;top:-93px;border:1px solid #a8c1ab;border-radius:50%;background:repeating-radial-gradient(circle at center,#a8c1ab 0 1px,transparent 2px 21px);opacity:.6;z-index:-1;mask-image:linear-gradient(90deg,transparent,#000 70%)}.hero>div{max-width:640px}.hero .eyebrow{color:#2e5f4e}.hero h1{font-size:clamp(36px,5.6vw,68px);line-height:1.03;margin:10px 0 13px;letter-spacing:-.064em;text-wrap:balance}.hero p{color:#365349;margin:0;font-size:clamp(15px,2vw,18px);max-width:49ch}.section-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:30px 0 13px}.section-head h2{font-size:23px;letter-spacing:-.035em;margin:0}.count{font-size:12px;color:var(--muted);white-space:nowrap}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:14px}.card{border:1px solid var(--line);background:white;border-radius:16px;padding:18px;display:flex;align-items:center;gap:14px;min-width:0;text-decoration:none;transition:background .15s,border-color .15s,transform .15s}.card:hover{border-color:#76a28a;background:#f6fcf6;transform:translateY(-2px)}.card .icon{width:45px;height:45px;border-radius:12px;display:grid;place-items:center;background:#edf4eb;flex:none;font-size:20px;color:var(--green);font-weight:800}.card .info{flex:1;min-width:0}.card strong{display:block;font-size:17px}.card small{display:block;color:var(--muted);font-size:13px;margin-top:2px}.arrow{color:var(--green);font-size:21px}.tabs{display:flex;gap:7px;flex-wrap:wrap;margin:24px 0 12px}.tab{padding:9px 13px;border-radius:100px;text-decoration:none;font-size:13px;font-weight:700;border:1px solid var(--line);background:white}.tab:hover{border-color:#7ea694}.tab[aria-current]{background:var(--dark);color:white;border-color:var(--dark)}.pane{background:white;border:1px solid var(--line);border-radius:16px;padding:21px}.pane h2{margin:0 0 5px;letter-spacing:-.025em;font-size:24px}.pane p{margin:0;color:var(--muted);max-width:60ch}.actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:15px}.button{display:inline-flex;align-items:center;gap:8px;text-decoration:none;cursor:pointer;padding:10px 14px;border-radius:9px;background:var(--dark);border:1px solid var(--dark);color:white;font:700 13px/1.3 system-ui}.button.secondary{background:#f6f8f4;color:var(--dark);border-color:var(--line)}.button:hover{box-shadow:0 0 0 2px #bdd2c2}.viewer{margin-top:16px}.viewer iframe{display:block;width:100%;height:max(560px,75vh);border:1px solid var(--line);border-radius:12px;background:#fff}.viewer p{margin:12px 0}.compact .hero{min-height:170px}.compact .hero h1{font-size:clamp(34px,5vw,50px)}footer{border-top:1px solid var(--line);margin:42px 0 18px;padding-top:15px;color:var(--muted);font-size:12px;display:flex;justify-content:space-between;gap:12px}@media(max-width:740px){body{grid-template-columns:minmax(0,1fr)}.rail{padding:14px 19px;display:block}.brand{font-size:17px}.brandmark{width:34px;height:34px;font-size:20px;border-radius:9px}.rail-caption,.rail nav,.rail-foot,.top-label{display:none}.top{min-height:58px;padding:15px 0}.hero{min-height:205px;border-radius:16px}.hero:after{right:-225px;opacity:.4}.compact .hero{min-height:128px}.pane{padding:16px}.viewer{margin-left:-7px;margin-right:-7px}.viewer iframe{height:max(560px,70dvh)}footer{flex-direction:column;gap:2px}}@media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important}}
 .account-nav{display:flex;align-items:center;gap:8px;justify-content:flex-end;flex-wrap:wrap}.account-nav .button{white-space:nowrap}.account-id{font-weight:700;overflow-wrap:anywhere}.account-nav button{padding:8px 10px}#sync-status:not(:empty){font-size:13px;margin:0 0 9px;color:var(--green)}#sync-status[data-kind=error]{color:#92372d}dialog{border:1px solid var(--line);border-radius:17px;padding:23px;width:min(92vw,480px);max-height:90dvh;color:var(--ink);box-shadow:0 18px 90px #1427223b}dialog::backdrop{background:#14272288}dialog h2{margin:0;font-size:24px;letter-spacing:-.035em}dialog p{color:var(--muted);font-size:15px}.dialog-top{display:flex;align-items:center;justify-content:space-between;gap:12px}.account-form{display:grid;gap:10px}.field{display:grid;gap:4px;font-size:14px;font-weight:700}.field input{min-width:0;width:100%;padding:10px;font:inherit;border:1px solid #9fad9f;border-radius:8px;background:var(--paper)}.form-error:not(:empty){color:#92372d;margin:0}.form-error:empty{display:none}.recovery-code{display:block;user-select:all;overflow-wrap:anywhere;background:#edf4eb;border-radius:8px;padding:14px;margin:15px 0;font-size:16px}.viewer iframe{border:0;border-radius:10px;min-height:650px}button:disabled{opacity:.55;cursor:wait}@media(max-width:540px){.top{align-items:flex-start;flex-direction:column}.account-nav{justify-content:flex-start}.viewer iframe{min-height:600px}}
 
 /* A block takes over the page; only the in-app navigation stays visible. */
@@ -281,6 +281,11 @@ body.study-full{
 .study-compact-input .study-full.study-mcq-reading .study-view .study-tools-rail{display:none}
 .study-compact-input .study-full.mobile-mcq-toolbar-hidden main>.top{visibility:hidden;pointer-events:none}
 :root:not(.study-compact-input) .study-full.mobile-mcq-toolbar-hidden .study-view .study-tools-rail{top:8px}
+
+.library-install-cta{margin-top:12px}
+.library-install-cta[hidden]{display:none!important}
+#library-install-guide{width:min(94vw,480px)}
+#library-install-guide form{margin-top:14px}
 
 .ambmc{width:min(100%,1080px);min-width:0;margin:auto;padding:clamp(14px,3vw,35px);display:grid;gap:16px;color:var(--ink);box-sizing:border-box}
 .ambmc-head h1{font-size:clamp(28px,5vw,48px);letter-spacing:-.048em;margin:3px 0 7px;line-height:1.06}
@@ -1419,7 +1424,8 @@ html[data-theme=dark] .growth-blocks [aria-current=page]{color:var(--ink)}
 <div id="sync-status" role="status"></div><div id="view"></div>
 <footer>University Exam Library <span>Independent student study project</span></footer>
 </main>
-<dialog id="student-menu" aria-labelledby="student-menu-title"><div class="dialog-top"><h2 id="student-menu-title">Student tools</h2><form method="dialog"><button class="button secondary">Close</button></form></div><div id="study-tools-menu" class="study-tools-menu" hidden></div><div id="student-menu-dock"></div></dialog>
+<dialog id="student-menu" aria-labelledby="student-menu-title"><div class="dialog-top"><h2 id="student-menu-title">Student tools</h2><form method="dialog"><button class="button secondary">Close</button></form></div><div id="study-tools-menu" class="study-tools-menu" hidden></div><div id="student-menu-dock"></div><button class="button secondary library-install-cta" type="button" data-library-install aria-haspopup="dialog">Install Exam Library</button></dialog>
+<dialog id="library-install-guide" aria-labelledby="library-install-title" aria-describedby="library-install-steps"><h2 id="library-install-title">Install Exam Library</h2><p id="library-install-steps"></p><small>Your account and saved progress are the same. Studying still needs an internet connection.</small><form class="actions" method="dialog"><button type="submit" class="button secondary" autofocus>Got it</button></form></dialog>
 <dialog id="student-panel" aria-labelledby="student-panel-title"></dialog>
 <dialog id="guest-study-dialog" aria-labelledby="guest-study-title" aria-describedby="guest-study-copy">
  <h2 id="guest-study-title"></h2><p id="guest-study-copy"></p>
@@ -6751,6 +6757,74 @@ window.studyNavMotion=(()=>{
 })();
 </script>
 <script>"use strict";
+(() => {
+ const dialog=document.getElementById("library-install-guide");
+ if(!dialog)return;
+ const launchers=()=>Array.from(document.querySelectorAll("[data-library-install]"));
+ const mode=window.matchMedia("(display-mode: standalone)");
+ const device=navigator.userAgent||"";
+ const appleMobile=/iPad|iPhone|iPod/i.test(device)||(/Mac/i.test(navigator.platform||"")&&navigator.maxTouchPoints>1);
+ const safari=/Safari/i.test(device)&&!/(Chrome|Chromium|Edg|OPR|Firefox)/i.test(device);
+ const android=/Android/i.test(device);
+ const installed=()=>mode.matches||navigator.standalone===true;
+ let promptEvent=null,appInstalled=installed();
+ const p=dialog.querySelector("p");
+ function sync(){
+  launchers().forEach(button=>button.hidden=appInstalled);
+  if(appInstalled&&dialog.open)dialog.close();
+ }
+ function guide(opener){
+  if(appleMobile)p.textContent="Open Exam Library in Safari. Tap Share, then Add to Home Screen (under More if needed). Turn on Open as Web App if shown, then tap Add.";
+  else if(android)p.textContent="In Chrome, open the ⋮ menu. Tap Install and create shortcut, Install app, or Add to Home screen, whichever is shown.";
+  else if(safari&&/Mac/i.test(device))p.textContent="In Safari, choose File → Add to Dock and confirm. If that option isn’t available, you can bookmark Exam Library instead.";
+  else if(/Edg\//i.test(device))p.textContent="In Edge, use the install icon in the address bar, or open the ⋯ menu → More tools → Apps → Install this site as an app. To make a desktop shortcut later, open edge://apps and use the app’s details.";
+  else if(/Chrome|Chromium/i.test(device))p.textContent="In Chrome, use the install icon in the address bar, or open the ⋮ menu → Cast, save and share → Install page as app (or Create shortcut for a browser shortcut).";
+  else p.textContent="Look for Install or Create shortcut in your browser menu. On desktop, you can also drag the website address to your desktop, or open this site in Chrome or Edge to install it.";
+  if(!dialog.open){dialog.showModal();dialog.addEventListener("close",()=>opener?.focus(),{once:true});}
+ }
+ addEventListener("beforeinstallprompt",event=>{
+  if(typeof event.prompt!=="function")return;
+  event.preventDefault();
+  promptEvent=event;
+ });
+ addEventListener("appinstalled",()=>{appInstalled=true;promptEvent=null;sync();});
+ mode.addEventListener?.("change",()=>{
+  appInstalled=installed();sync();
+ });
+ document.addEventListener("click",async event=>{
+  const button=event.target.closest?.("[data-library-install]");
+  if(!button||appInstalled)return;
+  const menu=button.closest("#student-menu");
+  const opener=menu?document.getElementById("student-menu-open"):button;
+  if(menu?.open)menu.close();
+  const install=promptEvent;
+  if(!install){guide(opener);return;}
+  promptEvent=null;
+  try{
+   await install.prompt();
+   const result=await install.userChoice;
+   if(result?.outcome==="accepted"){appInstalled=true;sync();}
+  }catch{guide(opener);}
+ });
+ const manifest=document.querySelector('link[rel="manifest"]');
+ // Keep authenticated requests and study data entirely outside service-worker caching.
+ if(window.isSecureContext&&"serviceWorker" in navigator&&manifest){
+  const root=new URL(".",manifest.href);
+  navigator.serviceWorker.register(new URL("library-install-sw.js",root),{scope:root.pathname}).catch(()=>{});
+ }
+ window.libraryInstall={
+  button(){
+   const b=document.createElement("button");
+   b.type="button";b.className="button secondary library-install-cta";b.textContent="Install Exam Library";
+   b.dataset.libraryInstall="";b.setAttribute("aria-haspopup","dialog");b.hidden=appInstalled;
+   return b;
+  }
+ };
+ sync();
+})();
+
+</script>
+<script>"use strict";
 const $=s=>document.querySelector(s);
 function el(tag,cls,txt){const n=document.createElement(tag);if(cls)n.className=cls;if(txt)n.textContent=txt;return n}
 const pathURL=parts=>"#/"+parts.map(encodeURIComponent).join("/");
@@ -7200,6 +7274,7 @@ function draw(){
    const [label,title,desc]=levels[depth];
    heroBody.append(el("div","eyebrow","STEP "+String(depth+1).padStart(2,"0")+" / "+label.toUpperCase()),el("h1","",title),el("p","",desc));
    if(!libraryAccount&&depth===0)heroBody.append(el("p","guest-welcome","Study OSCE stations or try 10 MCQs per block without an account. Log in when you want to save your progress."));
+   if(depth===0&&window.libraryInstall)heroBody.append(window.libraryInstall.button());
    hero.append(heroBody);view.append(hero);
    const head=el("div","section-head");head.append(el("h2","",levels[depth][3]),el("span","count",list.length+" available"));view.append(head);
    const cards=el("div","cards");
