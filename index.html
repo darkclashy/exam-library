@@ -1121,6 +1121,39 @@ body[data-study-block="obgyn"] :is(.ob-wrap,.ambmc) :focus-visible{outline-color
 .mcqb-library :focus-visible,.mcqb-pick:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 .mcqb-sr{position:absolute;inline-size:1px;block-size:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
 
+.custom-batch{--cb-ink:var(--ink,#132628);--cb-paper:var(--paper,#fff);--cb-line:var(--line,#cbdcdd);--cb-muted:var(--muted,#42595b);--cb-accent:var(--ambmc-brand,#27686d);min-width:0;color:var(--cb-ink);display:grid;gap:12px;scroll-margin-top:16px}
+#view-mcq .custom-batch{margin:0 0 18px}
+[data-theme=dark] .custom-batch{--cb-ink:#edf5f5;--cb-paper:#17292e;--cb-line:#3e595e;--cb-muted:#b5cacc}
+.cb-banner,.cb-card,.cb-search,.cb-picked,.cb-confirm{border:1px solid var(--cb-line);background:var(--cb-paper);border-radius:14px;padding:clamp(13px,2vw,20px);min-width:0}
+.cb-banner{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.cb-banner h2,.cb-card h3,.cb-picked h3{font-size:1.15rem;font-weight:800;margin:0;line-height:1.3}
+.custom-batch p{margin:5px 0;color:var(--cb-muted);line-height:1.5;overflow-wrap:anywhere}
+.cb-button{display:inline-flex;justify-content:center;align-items:center;min-height:42px;border-radius:10px;padding:8px 12px;border:1px solid var(--cb-line);color:var(--cb-ink);background:var(--cb-paper);font:inherit;font-size:.85rem;font-weight:750;text-align:center;cursor:pointer}
+.cb-button:is(:hover,:focus-visible){border-color:var(--cb-accent)}
+.cb-button:is([aria-current],[aria-pressed=true]){border-color:var(--cb-accent);box-shadow:inset 0 -2px var(--cb-accent)}
+.cb-primary{background:var(--cb-accent);border-color:var(--cb-accent);color:#fff}
+.cb-button:disabled{opacity:.45;cursor:default}
+.cb-panels{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(235px,1fr);gap:12px;align-items:start}
+.cb-search label,.cb-options legend{display:block;font-weight:750}
+.cb-search input{display:block;min-height:44px;width:100%;box-sizing:border-box;margin:6px 0;border:1px solid var(--cb-line);border-radius:9px;background:var(--cb-paper);color:var(--cb-ink);padding:8px 10px;font:inherit}
+.cb-results,.cb-options{display:grid;gap:9px}
+.cb-result{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:10px;border:1px solid var(--cb-line);border-radius:10px;align-items:start}
+.cb-result small{color:var(--cb-muted);font-weight:700}.cb-result-options{grid-column:1/-1}
+.cb-result-options summary,.cb-exam details summary{cursor:pointer;font-size:.9rem;font-weight:700}
+.cb-stem{white-space:pre-wrap;overflow-wrap:anywhere}
+.cb-selected{list-style:decimal;padding-inline-start:22px;max-height:360px;overflow:auto}
+.cb-selected li{border-bottom:1px solid var(--cb-line);padding-block:8px}.cb-selected li span{display:block;overflow-wrap:anywhere;margin-bottom:5px}
+.cb-actions,.cb-numbers{display:flex;gap:7px;flex-wrap:wrap;margin-top:9px}
+.cb-options{padding:0;margin:14px 0 0;border:0;min-width:0}
+.cb-options label{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:start;border:1px solid var(--cb-line);border-radius:9px;padding:12px;cursor:pointer;white-space:pre-wrap;overflow-wrap:anywhere}
+.cb-options label:has(input:checked){border-color:var(--cb-accent);box-shadow:inset 3px 0 var(--cb-accent)}
+.cb-options input{margin-top:.29em;accent-color:var(--cb-accent)}
+.cb-live{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+.ambmc:has(>.cb-exam)>:not(.custom-batch),#view-mcq:has(.cb-exam) :is(#imd-mcq-overview,#mcq-stats-bar,#imd-bookmark-library,#batch-launch,#imd-practice-lanes,#mcq-topic-grid,#mcq-filter-tabs){display:none!important}
+.cb-card img,.cb-result-options img{max-width:100%;max-height:420px;object-fit:contain}
+@media(max-width:750px){.cb-panels{grid-template-columns:minmax(0,1fr)}.cb-picked{grid-row:1}.cb-selected{max-height:230px}}
+@media(max-width:500px){.cb-result{grid-template-columns:minmax(0,1fr)}.cb-result .cb-button{justify-self:end;grid-row:1}}
+
 .social-dialog{width:min(94vw,630px);max-height:86dvh;overflow:auto}
 .social-title{margin:0;color:var(--ink);overflow-wrap:anywhere}
 .social-dialog .dialog-top{flex-wrap:wrap;margin-bottom:.8rem}
@@ -2049,9 +2082,9 @@ window.studyRewards=(()=>{
 </script>
 <script>"use strict";
 window.accounts=(()=>{
- const keys=new Set(["imd_osce_missed_q_v1","imd_5th_year_mcq_rebuilt_state_v2","imd_individual_batch_attempts_v1","amb_osce_attempts_v1","amb_mcq_progress_v1","amb_mcq_practice_v1","ped_mcq_progress_v1","ped_mcq_practice_v1","obgyn_osce_quiz_v1","obgyn_mcq_progress_v1","obgyn_mcq_practice_v1","imd_mcq_bookmarks_v1","amb_mcq_bookmarks_v1","pediatrics_mcq_bookmarks_v1","obgyn_mcq_bookmarks_v1"]);
+ const keys=new Set(["imd_osce_missed_q_v1","imd_5th_year_mcq_rebuilt_state_v2","imd_individual_batch_attempts_v1","amb_osce_attempts_v1","amb_mcq_progress_v1","amb_mcq_practice_v1","ped_mcq_progress_v1","ped_mcq_practice_v1","obgyn_osce_quiz_v1","obgyn_mcq_progress_v1","obgyn_mcq_practice_v1","imd_mcq_bookmarks_v1","amb_mcq_bookmarks_v1","pediatrics_mcq_bookmarks_v1","obgyn_mcq_bookmarks_v1","imd_mcq_custom_batch_v1","amb_mcq_custom_batch_v1","pediatrics_mcq_custom_batch_v1","obgyn_mcq_custom_batch_v1"]);
  // Keep only unsynced MCQ progress in this tab, scoped to the authenticated account.
- const durableMcqKeys=new Set(["imd_5th_year_mcq_rebuilt_state_v2","imd_individual_batch_attempts_v1","amb_mcq_practice_v1","ped_mcq_practice_v1","obgyn_mcq_practice_v1","imd_mcq_bookmarks_v1","amb_mcq_bookmarks_v1","pediatrics_mcq_bookmarks_v1","obgyn_mcq_bookmarks_v1"]);
+ const durableMcqKeys=new Set(["imd_5th_year_mcq_rebuilt_state_v2","imd_individual_batch_attempts_v1","amb_mcq_practice_v1","ped_mcq_practice_v1","obgyn_mcq_practice_v1","imd_mcq_bookmarks_v1","amb_mcq_bookmarks_v1","pediatrics_mcq_bookmarks_v1","obgyn_mcq_bookmarks_v1","imd_mcq_custom_batch_v1","amb_mcq_custom_batch_v1","pediatrics_mcq_custom_batch_v1","obgyn_mcq_custom_batch_v1"]);
  const mcqInFlight=new Map();
  const draftKey=(id,key)=>"exam-mcq-pending-v1:"+id+":"+key;
  function keepMcqDraft(id,key,value,rev){
@@ -3141,6 +3174,148 @@ window.mcqBookmarks=(()=>{
 })();
 </script>
 <script>"use strict";
+window.customBatch=(()=>{
+ const keyFor=block=>block+"_mcq_custom_batch_v1";
+ const n=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
+ const button=(text,fn,primary=false)=>{const e=n("button",text,"cb-button"+(primary?" cb-primary":""));e.type="button";e.addEventListener("click",fn);return e};
+ const normalize=s=>String(s??"").normalize("NFKD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim();
+ function buildIndex(questions){
+  return new Map(questions.filter(q=>!q.archiveOnly&&typeof q.id==="string"&&/^[\w-]{1,120}$/.test(q.id)).map(q=>[q.id,{...q,words:normalize([q.stem,q.topic,...(q.options||[]).map(c=>c.text)].join(" "))}]))
+ }
+ function find(index,query){
+  const tokens=[...new Set(normalize(query.slice(0,240)).split(" ").filter(Boolean))];
+  return tokens.length?[...index.values()].filter(q=>tokens.every(t=>q.words.includes(t))):[]
+ }
+ function restore(value,index){
+  let raw;try{raw=JSON.parse(value||"null")}catch{}
+  const clean=v=>[...new Set(Array.isArray(v)?v:[])].filter(id=>index.has(id));
+  const ids=clean(raw?.attempt?.ids), answers=Object.create(null);
+  for(const id of ids){
+   const pick=raw.attempt.answers?.[id];
+   if(Number.isInteger(pick)&&pick>=0&&pick<index.get(id).options.length)answers[id]=pick
+  }
+  const currentId=raw?.attempt?.ids?.[raw?.attempt?.at];
+  const attempt=ids.length?{ids,answers,at:Math.max(0,ids.indexOf(currentId)),done:raw.attempt.done===true}:null;
+  return {draft:clean(raw?.draft),attempt,view:raw?.view==="exam"&&attempt?"exam":"builder",expanded:raw?.expanded===true}
+ }
+ function score(attempt,index){
+  const graded=attempt.ids.filter(id=>Number.isInteger(index.get(id).answer)&&index.get(id).answer>=0);
+  return {right:graded.filter(id=>attempt.answers[id]===index.get(id).answer).length,total:graded.length,unanswered:attempt.ids.filter(id=>!Object.hasOwn(attempt.answers,id)).length,unscored:attempt.ids.length-graded.length}
+ }
+ function mount(root,{block,questions,read,write,restoreOpen=false,drawMedia,onStart,onExit}){
+  const key=keyFor(block),index=buildIndex(questions),state=restore(read(key),index);
+  let open=restoreOpen&&state.expanded, mode=open?state.view:"builder", query="", limit=25, notices="", confirmAction="", activeSearch, listed, picked, searchStatus, feedback, resultShown=false;
+  const save=()=>write(key,JSON.stringify({...state,view:mode,expanded:open}));
+  const scroll=()=>{if(root.isConnected)root.scrollIntoView?.({block:"start"})};
+  const displayCount=()=>state.draft.length+" selected";
+  const actions=(...kids)=>{const d=n("div",null,"cb-actions");d.append(...kids);return d};
+  const heading=(title,copy)=>{const d=n("div");d.append(n("h2",title),n("p",copy));return d};
+  function edit(id,add){
+   const has=state.draft.includes(id);
+   if(!index.has(id)||has===add)return;
+   state.draft=add?[...state.draft,id]:state.draft.filter(x=>x!==id);
+   notices=add?"Question added.":"Question removed.";save();refreshBuilder();
+   const button=[...listed.querySelectorAll("button[data-question-id]")].find(b=>b.dataset.questionId===id);
+   (button||activeSearch).focus({preventScroll:true})
+  }
+  function refreshBuilder(){
+   if(!listed||!picked)return;
+   const matches=find(index,query);listed.replaceChildren();picked.replaceChildren();
+   const drafts=new Set(state.draft);
+   for(const q of matches.slice(0,limit)){
+    const card=n("article",null,"cb-result"), selected=drafts.has(q.id);
+    const add=button(selected?"✓ Added":"＋ Add to your batch exam",()=>edit(q.id,!selected));
+    add.dataset.questionId=q.id;add.setAttribute("aria-pressed",String(selected));
+    if(selected)add.setAttribute("aria-label","Added to your batch exam. Click to remove.");
+    const text=n("div");if(q.topic)text.append(n("small",q.topic));text.append(n("p",q.stem,"cb-stem"));card.append(text,add);
+    const d=n("details",null,"cb-result-options");d.append(n("summary","Preview question"));
+    drawMedia?.(d,q);
+    if(q.options.length){const list=n("ol");for(const c of q.options)list.append(n("li",c.label+". "+c.text));d.append(list)}
+    card.append(d);listed.append(card)
+   }
+   if(matches.length>limit)listed.append(button("Show more",()=>{limit+=25;refreshBuilder();listed.querySelectorAll("[data-question-id]")[limit-25]?.focus()}));
+   searchStatus.textContent=query.trim()?matches.length+" matching question"+(matches.length===1?"":"s"):"Enter keywords to search this block’s MCQs.";
+   const h=n("h3","Your batch · "+displayCount());picked.append(h);
+   const subtitle=root.querySelector(".cb-banner p"); if(subtitle)subtitle.textContent=state.draft.length?displayCount()+" · Add or remove questions anytime.":"Search MCQs, pick your questions, and take a custom exam.";
+   if(!state.draft.length)picked.append(n("p","Add questions from the search results."));
+   if(state.draft.length){
+    const ol=n("ol",null,"cb-selected");
+    for(const id of state.draft){const q=index.get(id),row=n("li"), remove=button("Remove",()=>edit(id,false));remove.setAttribute("aria-label","Remove "+q.stem);row.append(n("span",q.stem),remove);ol.append(row)}
+    picked.append(ol)
+   }
+   const begin=button("Start batch exam",()=>{
+    if(state.attempt){confirmAction="replace";refreshBuilder();picked.querySelector(".cb-confirm button")?.focus()}
+    else start()
+   },true);
+   begin.disabled=!state.draft.length;
+   picked.append(actions(begin,...(state.attempt?[button(state.attempt.done?"View last result":"Resume attempt",()=>{mode="exam";confirmAction="";save();onStart?.();draw();scroll()})]:[])));
+   if(confirmAction==="replace"){
+    const box=n("div",null,"cb-confirm");box.append(n("p","Starting a new attempt replaces your last custom batch attempt."),actions(button("Keep last attempt",()=>{confirmAction="";refreshBuilder()}),button("Start new attempt",start,true)));picked.append(box)
+   }
+   feedback.textContent=notices;
+  }
+  function start(){
+   if(!state.draft.length)return;
+   state.attempt={ids:state.draft.slice(),answers:Object.create(null),at:0,done:false};
+   mode="exam";confirmAction="";resultShown=false;save();onStart?.();draw();scroll()
+  }
+  function builder(){
+   const panels=n("div",null,"cb-panels"), search=n("section",null,"cb-search"), label=n("label","Search MCQs");
+   activeSearch=n("input");activeSearch.type="search";activeSearch.value=query;activeSearch.maxLength=240;activeSearch.placeholder="e.g. harsh holosystolic murmur";label.append(activeSearch);
+   searchStatus=n("p",null,"cb-status");searchStatus.setAttribute("role","status");
+   listed=n("div",null,"cb-results");picked=n("section",null,"cb-picked");feedback=n("p",null,"cb-live");feedback.setAttribute("role","status");picked.setAttribute("aria-label","Edit your batch");
+   search.append(label,searchStatus,listed);panels.append(search,picked);root.append(feedback,panels);
+   activeSearch.addEventListener("input",()=>{query=activeSearch.value;limit=25;refreshBuilder()});refreshBuilder();
+  }
+  function exam(){
+   const a=state.attempt,s=score(a,index),q=index.get(a.ids[a.at]);
+   const edit=button("Back to builder",()=>{mode="builder";resultShown=false;confirmAction="";save();onExit?.();draw();scroll()});
+   const header=n("header",null,"cb-banner");header.append(heading("Your custom batch exam",a.done?"Submitted":(a.ids.length-s.unanswered)+"/"+a.ids.length+" answered · Answers hidden until submission"),edit);root.append(header);
+   if(a.done){
+    const summary=n("section",null,"cb-card");
+    summary.append(n("h3",s.total?s.right+"/"+s.total+" correct":"No scored questions"),n("p",s.unanswered+" unanswered · "+s.unscored+" unscored"));
+    summary.append(button(resultShown?"Hide review":"Review answers",()=>{resultShown=!resultShown;draw()}));root.append(summary);
+    if(resultShown)for(const [i,id] of a.ids.entries()){
+     const q=index.get(id), details=n("details",null,"cb-card"), chosen=a.answers[id], correct=q.answer;
+     const verdict=correct<0?"Unscored":chosen===undefined?"Unanswered":chosen===correct?"Correct":"Incorrect";
+     details.append(n("summary","Question "+(i+1)+" · "+verdict),n("p",q.stem,"cb-stem"));drawMedia?.(details,q,true);
+     const l=n("ul");for(const [j,c] of q.options.entries())l.append(n("li",c.label+". "+c.text+(j===chosen?" · Your answer":"")+(j===correct?" · Keyed answer":"")));
+     details.append(l);if(q.explanation)details.append(n("p",q.explanation));root.append(details)
+    }
+    return
+   }
+   const move=(i)=>{a.at=i;confirmAction="";save();draw();root.querySelector("[data-custom-batch-stem]")?.focus({preventScroll:true});scroll()};
+   const navigator=n("nav",null,"cb-numbers");navigator.setAttribute("aria-label","Custom exam questions");
+   a.ids.forEach((id,i)=>{const b=button(String(i+1),()=>move(i));b.setAttribute("aria-label","Question "+(i+1)+(Object.hasOwn(a.answers,id)?", answered":", not answered"));if(i===a.at)b.setAttribute("aria-current","step");navigator.append(b)});
+   const card=n("section",null,"cb-card"), stem=n("h3",q.stem,"cb-stem");
+   stem.dataset.customBatchStem="";stem.tabIndex=-1;card.append(n("p","Question "+(a.at+1)+" of "+a.ids.length),stem);drawMedia?.(card,q);
+   if(q.options.length){
+    const fs=n("fieldset",null,"cb-options");fs.append(n("legend","Choose one answer"));
+    for(const [i,c] of q.options.entries()){
+     const label=n("label"),input=n("input");input.type="radio";input.name="custom-batch-answer";input.checked=a.answers[q.id]===i;
+     input.addEventListener("change",()=>{a.answers[q.id]=i;save();header.querySelector("p").textContent=Object.keys(a.answers).length+"/"+a.ids.length+" answered · Answers hidden until submission";navigator.children[a.at].setAttribute("aria-label","Question "+(a.at+1)+", answered")});
+     label.append(input,n("span",c.label+". "+c.text));fs.append(label)
+    }card.append(fs)
+   } else card.append(n("p","No answer choices were recovered for this entry."));
+   const previous=button("Previous",()=>move(a.at-1)),next=button("Next",()=>move(a.at+1));
+   previous.disabled=a.at===0;next.disabled=a.at+1===a.ids.length;
+   root.append(card,actions(previous,next,button("Clear answer",()=>{delete a.answers[q.id];save();draw()}),button("Submit exam",()=>{confirmAction="submit";draw();root.querySelector(".cb-confirm button")?.focus()},true)),navigator);
+   if(confirmAction==="submit"){
+    const box=n("div",null,"cb-confirm");box.append(n("p","Submit this attempt and reveal the answers? "+s.unanswered+" unanswered."),actions(button("Keep working",()=>{confirmAction="";draw()}),button("Confirm submission",()=>{a.done=true;confirmAction="";save();onExit?.();draw();scroll()},true)));root.append(box)
+   }
+  }
+  function draw(){
+   root.className="custom-batch"+(open&&mode==="exam"?" cb-exam":"");root.replaceChildren();
+   if(open&&mode==="exam"&&state.attempt){exam();return}
+   const banner=n("div",null,"cb-banner");const toggle=button(open?"Close builder":"Build your batch exam →",()=>{open=!open;confirmAction="";save();draw();(open?activeSearch:root.querySelector("button"))?.focus({preventScroll:true})},!open);
+   toggle.setAttribute("aria-expanded",String(open));banner.append(heading("Build your batch exam",state.draft.length?displayCount()+" · Add or remove questions anytime.":"Search MCQs, pick your questions, and take a custom exam."),toggle);root.append(banner);if(open)builder()
+  }
+  draw();return {close:()=>{if(open&&mode==="exam"){mode="builder";open=false;save();onExit?.();draw()}}}
+ }
+ return {mount,keyFor,buildIndex,find,restore,score};
+})();
+</script>
+<script>"use strict";
 window.ambMcq=(()=>{
  const SPECS={family:"Family Medicine",emergency:"Emergency",anesthesia:"Anesthesia"};
  const CONFIG={
@@ -3459,7 +3634,22 @@ window.ambMcq=(()=>{
    open:(id,state)=>{searchState.set(stateKey,state);location.hash=nav(ctx,["question",id])}
   });
   if(marks)root.append(bookmarksPanel);
-  root.append(stats,source);if(data.exams?.length)root.append(batch);else if(cfg.id==="obgyn")root.append(notice("No complete batch papers were identified in this compilation. Questions are available in topic practice."));
+  const custom=el("section");
+  window.customBatch?.mount(custom,{
+   block:cfg.id,
+   read:key=>window.accounts?.preview?localStorage.getItem(key):window.accounts?.snapshot?.()[key],
+   write:(key,value)=>{
+    if(window.accounts?.preview){try{localStorage.setItem(key,value)}catch{}}else window.accounts?.save?.(key,value)
+   },
+   restoreOpen:window.performance?.getEntriesByType?.("navigation")?.[0]?.type==="reload",
+   questions:bank.map(q=>({...q,topic:topicOf(q),options:(q.options||[]).map(o=>({label:pickOption(o),text:o.text})),
+    answer:(q.options||[]).findIndex(o=>pickOption(o)===validKey(q)),explanation:reviewedReasoning(q)?.why||(typeof q.why==="string"?q.why:"")})),
+   drawMedia:(into,q,review)=>{
+    const figures=imageSet({...q,images:[...(q.beforeImages||[]),...(q.images||[]),...(review?[...(q.beforeReferenceImages||[]),...(q.reviewImages||[])]:[])]});
+    if(figures)into.append(figures)
+   }
+  });
+  root.append(stats,source);if(window.customBatch)root.append(custom);if(data.exams?.length)root.append(batch);else if(cfg.id==="obgyn")root.append(notice("No complete batch papers were identified in this compilation. Questions are available in topic practice."));
   const systemsAsTopics=cfg.id==="pediatrics";
   const selectors=el("div",null,"ambmc-topic-controls"),specs=el("nav",null,"ambmc-spec-tabs");
   specs.setAttribute("aria-label","MCQ specialties");
@@ -6473,7 +6663,7 @@ function mobileToolbar(collapsed){
  document.body.classList.toggle("mobile-mcq-toolbar-hidden",Boolean(allow));
 }
 const mobileLocalScroll=watchQuestionScroll(document,()=>mobileQuestionRoute?$("#view .ambmc-pane"):null,
- "#view .ambmc-question-card,#view .guest-study-card",null,mobileToolbar,{compact:compactQuestionMode,onQuestion:mcqReadingState});
+ "#view .ambmc-question-card,#view .guest-study-card,#view [data-custom-batch-stem]",null,mobileToolbar,{compact:compactQuestionMode,onQuestion:mcqReadingState});
 if(mobileLocalScroll){
  mobileLocalScroll.bindInput();
  document.addEventListener("scroll",e=>{
@@ -6586,7 +6776,7 @@ function viewModule(slot,mode,growthTarget=null){
    frame.title=mode==="mcq"?"IMD MCQ practice":"IMD OSCE practice";
    frame.setAttribute("sandbox","allow-scripts allow-forms");
    frame.allowFullscreen=true;
-   const namespace=mode==="mcq"?["imd_5th_year_mcq_rebuilt_state_v2","imd_individual_batch_attempts_v1","imd_mcq_bookmarks_v1"]:["imd_osce_missed_q_v1"];
+   const namespace=mode==="mcq"?["imd_5th_year_mcq_rebuilt_state_v2","imd_individual_batch_attempts_v1","imd_mcq_bookmarks_v1","imd_mcq_custom_batch_v1"]:["imd_osce_missed_q_v1"];
    const seed=JSON.stringify(owner?Object.fromEntries(Object.entries(accounts.snapshot()).filter(([k])=>namespace.includes(k))):{}).replace(/</g,"\\u003c");
    const policy=`<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'; img-src ${location.origin} data: blob:; media-src data: blob:; connect-src 'none'; frame-src 'none'; form-action 'none';">`;
    const ankiSeed=ankiCards?'window.imdAnkiCards='+JSON.stringify(ankiCards).replace(/</g,"\\u003c")+';':'';
@@ -6594,13 +6784,13 @@ function viewModule(slot,mode,growthTarget=null){
    const guestSeed=!owner?'window.studyGuestOsce=()=>parent.postMessage({type:"study-guest-osce-quiz",channel:'+JSON.stringify(channel)+'},"*");':'';
    const scrollSeed=mode==="mcq"?`const imdCompact=window.matchMedia?.(${JSON.stringify(compactQuestionQuery)});
    const toolbarChannel=${JSON.stringify(channel)};
-   const mobileScroll=(${watchQuestionScroll.toString()})(document,()=>document.getElementById("view-mcq")||document.scrollingElement,"[data-imd-question-stem]",null,collapsed=>{
+   const mobileScroll=(${watchQuestionScroll.toString()})(document,()=>document.getElementById("view-mcq")||document.scrollingElement,"[data-imd-question-stem],[data-custom-batch-stem]",null,collapsed=>{
     document.documentElement.classList.toggle("imd-mcq-bars-hidden",collapsed);
     parent.postMessage({type:"study-mobile-toolbar",channel:toolbarChannel,collapsed},"*");
    },{compact:imdCompact,onQuestion:active=>parent.postMessage({type:"study-mcq-reading",channel:toolbarChannel,active},"*")});
    if(mobileScroll){mobileScroll.bindInput();document.addEventListener("scroll",e=>{if(e.target===document.getElementById("view-mcq")||e.target===document)mobileScroll.read()},{capture:true,passive:true});document.addEventListener("DOMContentLoaded",mobileScroll.check,{once:true});document.addEventListener("keydown",e=>{if(e.key==="Tab"&&!imdCompact?.matches)mobileScroll.reset()})}`:'';
    const positionSeed=mode==="mcq"?
-    'window.imdRefreshPlace='+JSON.stringify(window.mcqRefreshPosition.take("imd")).replace(/</g,"\\u003c")+';window.imdSavePlace=row=>parent.postMessage({type:"study-imd-position",row,channel:'+JSON.stringify(channel)+'},"*");':'';
+    'window.imdCustomReload='+JSON.stringify(window.performance?.getEntriesByType?.('navigation')?.[0]?.type==='reload')+';window.imdRefreshPlace='+JSON.stringify(window.mcqRefreshPosition.take("imd")).replace(/</g,"\\u003c")+';window.imdSavePlace=row=>parent.postMessage({type:"study-imd-position",row,channel:'+JSON.stringify(channel)+'},"*");':'';
    const growthSeed=mode==="mcq"&&typeof createStudyClock==="function"?
     'window.studyGrowthTarget='+JSON.stringify(growthTarget).replace(/</g,"\\u003c")+';window.studyGrowthClock=('+createStudyClock.toString()+')(row=>parent.postMessage({type:"study-growth-time",channel:'+JSON.stringify(channel)+',row},"*"));':'';
    const cursorSeed=typeof applyStudyCursorArt==="function"?'window.applyStudyCursorArt=('+applyStudyCursorArt.toString()+');':'';
@@ -6663,7 +6853,7 @@ addEventListener("message",e=>{
  }
  if(x==="imd-return-to-hub"){draw();return;}
  if(x?.type==="study-write"&&x.channel===v.channel&&v.account===accounts.identity()){
-  const allowed=v.mode==="mcq"?["imd_5th_year_mcq_rebuilt_state_v2","imd_individual_batch_attempts_v1","imd_mcq_bookmarks_v1"]:["imd_osce_missed_q_v1"];
+  const allowed=v.mode==="mcq"?["imd_5th_year_mcq_rebuilt_state_v2","imd_individual_batch_attempts_v1","imd_mcq_bookmarks_v1","imd_mcq_custom_batch_v1"]:["imd_osce_missed_q_v1"];
   if(allowed.includes(x.key))accounts.save(x.key,x.value);
  }
  if(x?.type==="study-reward"&&x.channel===v.channel&&v.account===accounts.identity()&&v.mode==="mcq")window.studyRewards?.earn("imd",x.answers,x.exam);
