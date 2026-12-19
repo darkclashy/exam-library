@@ -1315,6 +1315,12 @@ body[data-study-block="obgyn"] :is(.ob-wrap,.ambmc) :focus-visible{outline-color
 .admin-stat{margin:0;padding:.65rem;border:1px solid var(--line);background:var(--paper);border-radius:.75rem}
 .admin-stat dt{color:var(--muted);font-size:.88rem}
 .admin-stat dd{margin:.18rem 0 0;font-size:1.35rem;font-weight:850;font-variant-numeric:tabular-nums}
+.admin-username-history{border:1px solid var(--line);background:var(--paper);border-radius:.75rem;padding:.7rem .85rem;margin:.65rem 0;overflow-wrap:anywhere}
+.admin-username-history h3{margin:0;font-size:1rem}
+.admin-username-history ul{list-style:none;padding:0;margin:.35rem 0 0;max-height:16rem;overflow:auto}
+.admin-username-history li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.1rem .8rem;padding:.34rem 0;border-bottom:1px solid var(--line)}
+.admin-username-history li:last-child{border:0}
+.admin-username-history time{margin:0;font-size:.85rem}
 @media(max-width:460px){.admin-controls label{flex-basis:8rem}.admin-accounts-table :is(th,td){padding:.23rem}.admin-accounts-table button{padding:.32rem;font-size:.85rem}.admin-presence{font-size:.75rem}}
 
 .study-full .study-content.growth-pane{overflow:auto;overscroll-behavior:contain;background:var(--paper)}
@@ -1458,7 +1464,7 @@ html[data-theme=dark] .growth-blocks [aria-current=page]{color:var(--ink)}
   const remote=apiPath(u.pathname)?backend+u.pathname+u.search:backend+"/study-api/asset?path="+encodeURIComponent(u.pathname);
   const result=await nativeFetch(remote,{...opts,headers,mode:"cors",credentials:"include",cache:"no-store",redirect:"error",referrerPolicy:"no-referrer"});
   const login=/^\/study-api\/(?:login|signup|reset)$/.test(u.pathname);
-  if(result.status===401&&(sent||signedIn)&&token===sent&&!login&&!['/study-api/logout','/study-api/account/password'].includes(u.pathname)){
+  if(result.status===401&&(sent||signedIn)&&token===sent&&!login&&!['/study-api/logout','/study-api/account/password','/study-api/account/username'].includes(u.pathname)){
    clear();
    window.dispatchEvent(new Event("exam-pages-session-expired"));
   }
@@ -2147,7 +2153,7 @@ window.accounts=(()=>{
  async function api(path,method="GET",body){
    const r=await fetch("/study-api/"+path,{method,credentials:"same-origin",cache:"no-store",...(body?{headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}:{})});
    let value;try{value=await r.json()}catch{throw Error("The account service could not be reached. Open the draft in its own browser tab and try again.")}
-   if(!r.ok)throw Object.assign(Error(value.error||"Unable to complete this request."),{status:r.status});
+   if(!r.ok)throw Object.assign(Error(value.error||"Unable to complete this request."),{status:r.status,nextChangeAt:value.nextChangeAt});
    if(window.pagesTransport?.active){
      if(["login","signup","reset"].includes(path))window.pagesTransport.accept(value.session_token);
      if(path==="logout"||(path==="session"&&!value.user))window.pagesTransport.clear();
@@ -2163,6 +2169,14 @@ window.accounts=(()=>{
    window.studyRewards?.mount(document.querySelector("#rail-shop"),user?.id||null);
  }
  function announce(){window.dispatchEvent(new Event("study-account-change"))}
+ function adoptUsername(next){
+   if(!user||next?.id!==user.id||!(/^[a-z0-9][a-z0-9_]{2,23}$/.test(next.username||"")))return false;
+   if(next.username!==user.username){
+    user={...user,username:next.username};paint();
+    window.dispatchEvent(new Event("study-account-username-change"));
+   }
+   return true
+ }
  async function refresh(){
    try{
      const next=(await api("session","POST",{})).user;
@@ -2240,11 +2254,12 @@ window.accounts=(()=>{
  }
  function show(mode,code){
    if(["signup","login","reset"].includes(mode)&&!user)window.guestStudy?.prepareSignIn();
-   const titles={password:"Change password",login:"Log in",signup:"Create a student account",reset:"Reset password",manage:"Your account",recovery:"Save your recovery code"};
+   const titles={username:"Change username",password:"Change password",login:"Log in",signup:"Create a student account",reset:"Reset password",manage:"Your account",recovery:"Save your recovery code"};
    const adminInvite=mode==="signup"?window.studyRewards?.adminInvite():"";
    const title=$("h2",adminInvite?"Create @darkclashy":titles[mode]);title.id="account-title";
    const close=button("Close",()=>dialog.close(),true),bar=$("div",null,"dialog-top");bar.append(title,close);dialog.replaceChildren(bar);
    const desc={
+    username:"You can change your username once every 7 days. Use your new username to log in. Your progress, friends and cosmetics stay with this account. The site administrator can see your old and new usernames.",
     password:"Choose a new password with at least 12 characters. You’ll stay signed in on this device.",
     login:"Enter the username and password you created on Exam Library.",
     signup:"Pick a username and a password. No Google, Gmail or ChatGPT account is used for your student profile.",
@@ -2256,6 +2271,37 @@ window.accounts=(()=>{
    if(mode==="recovery"){
       const value=$("code",code.match(/.{1,8}/g).join("-"),"recovery-code");
       dialog.append(value,button("Done",()=>dialog.close()));
+   }else if(mode==="username"){
+      if(!user){show("login");return}
+      const owner=user.id,form=$("form",null,"account-form"),error=$("p",null,"form-error"),status=$("p");
+      error.setAttribute("role","alert");status.setAttribute("role","status");
+      const next=field(form,{label:"New username",name:"username",min:3,max:24,autocomplete:"off"});
+      next.pattern="[A-Za-z0-9][A-Za-z0-9_]{2,23}";next.title="3–24 letters, numbers or underscores; start with a letter or number.";
+      const old=passwordField(form,{label:"Current password",name:"currentPassword",autocomplete:"current-password"});
+      const actions=$("div",null,"actions"),submit=$("button","Save username","button");submit.type="submit";
+      actions.append(submit,button("Back to settings",()=>{dialog.close();window.studyProfile?.open("account")},true));
+      form.append(status,error,actions);dialog.append(form);
+      function availability(data){
+       const locked=data.locked===true;
+       const t=data.nextChangeAt,hasDate=Number.isSafeInteger(t)&&t*1000>Date.now()&&t<8.64e12;
+       status.textContent=locked?"The site administrator username cannot be changed here.":hasDate?"You can change your username again on "+new Intl.DateTimeFormat(undefined,{dateStyle:"medium",timeStyle:"short"}).format(t*1000)+".":"";
+       submit.disabled=locked||hasDate;next.disabled=old.disabled=submit.disabled;
+      }
+      status.textContent="Checking when you can change your username…";submit.disabled=true;
+      void api("account/username").then(data=>{if(form.isConnected&&user?.id===owner)availability(data)}).catch(()=>{if(form.isConnected&&user?.id===owner){status.textContent="Availability couldn’t be checked. You can still try saving.";submit.disabled=false}});
+      form.addEventListener("submit",async e=>{
+       e.preventDefault();if(submit.disabled)return;error.textContent="";
+       if(owner!==user?.id){error.textContent="The account changed. Reopen settings and try again.";return}
+       submit.disabled=true;
+       try{
+        const res=await api("account/username","POST",{account:owner,username:next.value,currentPassword:old.value});
+        if(!adoptUsername(res.user))throw Error("Your session changed. Log back in to see the result.");
+        bus?.postMessage("username-updated");
+        if(form.isConnected&&dialog.open){form.reset();dialog.close();window.studyProfile?.open("account","Username changed to @"+res.user.username+".");}
+       }catch(e){
+        if(form.isConnected){error.textContent=e.message;availability({nextChangeAt:e.nextChangeAt});if(!old.disabled&&e.status===401)old.focus();else if(!next.disabled)next.focus()}
+       }
+      });
    }else if(mode==="password"){
       if(!user){show("login");return}
       const owner=user.id,form=$("form",null,"account-form"),error=$("p",null,"form-error");error.setAttribute("role","alert");
@@ -2283,7 +2329,8 @@ window.accounts=(()=>{
         catch(e){show("manage");dialog.append($("p",e.message,"form-error"))}
         finally{signout.disabled=false}
       });
-      actions.append(signout,button("Reset password",()=>show("reset"),true));dialog.append(actions);
+   if(user?.username!=="darkclashy")actions.append(button("Change username",()=>show("username"),true));
+   actions.append(signout,button("Reset password",()=>show("reset"),true));dialog.append(actions);
    }else{
       const form=$("form",null,"account-form"),error=$("p",null,"form-error");error.setAttribute("role","alert");
       const username=field(form,{label:"Username",name:"username",min:3,max:24,autocomplete:"username"});
@@ -2319,7 +2366,14 @@ window.accounts=(()=>{
  }
  nav.textContent="Checking account…";
  loading=refresh();
- bus?.addEventListener("message",async()=>{failed=true;user=null;records={};pending.clear();announce();await refresh();announce()});
+ bus?.addEventListener("message",async event=>{
+   if(event.data==="username-updated"){
+    const before=user;
+    if(before)try{const {user:next}=await api("session","POST",{});if(user===before)adoptUsername(next)}catch{}
+    return;
+   }
+   failed=true;user=null;records={};pending.clear();announce();await refresh();announce()
+ });
  window.addEventListener("online",async()=>{if(failed){await refresh();announce()}else await flush()});
  window.addEventListener("beforeunload",e=>{if(user&&pending.size){e.preventDefault();e.returnValue=""}});
  dialog.addEventListener("close",()=>{
@@ -2535,7 +2589,9 @@ window.studyProfile=(()=>{
  }
  function accountView(user){
   const x=E("section",null,"student-box");x.append(E("h3","Account"),E("p","Signed in as @"+user+". Your progress and cosmetics are saved to this account."));
-  const actions=E("div",null,"actions");actions.append(btn("Change password",()=>toAccount("password"),true),btn("Reset with recovery code",()=>toAccount("reset")));
+  const actions=E("div",null,"actions");
+  if(user!=="darkclashy")actions.append(btn("Change username",()=>toAccount("username"),true));
+  actions.append(btn("Change password",()=>toAccount("password"),true),btn("Reset with recovery code",()=>toAccount("reset")));
   x.append(actions,E("p","Use Show while typing to check a password. Saved passwords can’t be viewed."));
   const signout=btn("Log out",async()=>{
    signout.disabled=true;
@@ -2613,6 +2669,7 @@ window.studyProfile=(()=>{
   if(lastFocus?.isConnected&&lastFocus.getClientRects().length)lastFocus.focus({preventScroll:true})
  }});
  window.addEventListener("study-account-change",()=>{renderLibraryProfile();if(panel.open)draw()});
+ window.addEventListener("study-account-username-change",()=>{renderLibraryProfile();if(panel.open)draw()});
  window.addEventListener("study-rewards-change",()=>{renderLibraryProfile();if(panel.open&&(active==="profile"||active==="achievements"||directoryAllowed!==canViewAccounts(window.accounts?.username(),window.studyRewards?.getWallet?.())))draw()});
  window.addEventListener("hashchange",renderLibraryProfile);
  window.accounts?.ready().then(renderLibraryProfile);
@@ -6081,6 +6138,19 @@ window.studyAdminDashboard=(()=>{
  const normalized=v=>typeof v==="string"?v.trim().toLowerCase().replace(/^@/,""):"";
  const safeStatus=v=>Object.hasOwn(labels,v)?v:"private";
  const person=v=>typeof v==="string"&&/^[a-z0-9][a-z0-9_]{2,23}$/i.test(v);
+ const dateTime=new Intl.DateTimeFormat(undefined,{dateStyle:"medium",timeStyle:"short"});
+ function usernameHistory(changes,title){
+  const section=make("section","admin-username-history");section.append(make("h3",null,title));
+  const list=make("ul");
+  for(const entry of Array.isArray(changes)?changes:[]){
+   if(!entry||!person(entry.from)||!person(entry.to)||!Number.isSafeInteger(entry.changedAt)||entry.changedAt<=0||entry.changedAt>8.64e12)continue;
+   const row=make("li"),when=new Date(entry.changedAt*1000),stamp=make("time","admin-muted",dateTime.format(when));
+   stamp.dateTime=when.toISOString();
+   row.append(make("span",null,"@"+entry.from+" → @"+entry.to),stamp);list.append(row)
+  }
+  section.append(list.children.length?list:make("p","admin-muted","No username changes recorded yet."));
+  return section
+ }
  async function request(account,pathname,body){
   if(account!==identity())throw Error("Your session changed.");
   const options={credentials:"same-origin",cache:"no-store"};
@@ -6128,7 +6198,7 @@ window.studyAdminDashboard=(()=>{
     if(result.username!==username||!result.stats||typeof result.stats!=="object")throw Error("Account totals could not be verified.");
     const grid=make("dl","admin-stat-grid");
     for(const [key,label] of cards){const card=make("div","admin-stat");card.append(make("dt",null,label),make("dd",null,tally(result.stats[key])));grid.append(card)}
-    detail.replaceChildren(top,grid);
+    detail.replaceChildren(top,grid,usernameHistory(result.usernameChanges,"Username history"));
    }catch(err){
     if(live()&&stamp===detailId&&detail.open){state.textContent=err.message;detail.replaceChildren(top,state,button("Try again",()=>void showStudent(username,trigger)))}
    }
@@ -6185,7 +6255,7 @@ window.studyAdminDashboard=(()=>{
    matchCount=make("p","admin-muted");matchCount.setAttribute("role","status");prior=button("Previous",()=>{if(page>0){page--;draw()}});next=button("Next",()=>{page++;draw()});
    foot.append(matchCount,prior,next);
    empty=make("p","admin-muted","No accounts match this filter.");
-   content.replaceChildren(make("p","admin-total",tally(dataReply?.total)+" total accounts"),tools,table,empty,foot);draw()
+   content.replaceChildren(make("p","admin-total",tally(dataReply?.total)+" total accounts"),usernameHistory(dataReply.usernameChanges,"Recent username changes"),tools,table,empty,foot);draw()
   }
   async function load(){
    const stamp=++requestId;
