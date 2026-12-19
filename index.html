@@ -6129,7 +6129,7 @@ function draw(){
  const pane=el("section","study-content");
  pane.setAttribute("aria-label",selected.title);
  if(!libraryAccount){
-   if(selected.id==="mcq"){view.append(pane);window.guestStudy.render(pane,current.id,current.name);return}
+   if(selected.id==="mcq"){pane.classList.add("ambmc-pane");pane.tabIndex=0;view.append(pane);window.guestStudy.render(pane,current.id,current.name);return}
    if(selected.id==="osce"&&station==="quiz"){view.append(pane);window.guestStudy.locked(pane,"quiz");return}
    if(selected.id==="resources"||selected.id==="saq"||selected.id==="leaderboard"){view.append(pane);window.guestStudy.locked(pane,selected.id==="resources"?"resource":"account");return}
  }
