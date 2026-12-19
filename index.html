@@ -249,9 +249,10 @@ body.study-full{
  background:var(--dark);color:#fff;border-color:transparent;
 }
 @media (min-width:741px) and (max-width:1150px){
- .study-full .study-view.study-with-tools{--study-content-left:calc(var(--study-dock-edge) + 49px)}
+ .study-full .study-view.study-with-tools{--study-content-left:60px}
+ .study-full .study-view.study-tools-expanded.study-with-tools{--study-content-left:165px}
 }
-@media (hover:none) and (max-width:930px){.study-full .study-view.study-with-tools{--study-content-left:0px}}
+@media (hover:none) and (pointer:coarse) and (max-width:930px){.study-full .study-view.study-with-tools{--study-content-left:0px}}
 @media(max-width:670px){
  .study-full main>.top{top:4px;inset-inline:6px;padding:4px 6px;border-radius:12px}
  .study-full main>.top .study-tabs{grid-column:1/-1;max-width:100%;padding:2px;gap:2px;border-radius:11px}
@@ -275,12 +276,11 @@ body.study-full{
 }
 
 
-/* Compact windows and touch-first tablets use the Menu during a question. */
-@media (max-width:1180px), (any-pointer:coarse){
- .study-full.study-mcq-reading .study-view.study-with-tools{--study-content-left:0px}
- .study-full.study-mcq-reading .study-view .study-tools-rail{display:none}
- .study-full.mobile-mcq-toolbar-hidden main>.top{visibility:hidden;pointer-events:none}
-}
+/* Only phone-sized windows and touch-first tablets fold the tools into Menu. */
+.study-compact-input .study-full.study-mcq-reading .study-view.study-with-tools{--study-content-left:0px}
+.study-compact-input .study-full.study-mcq-reading .study-view .study-tools-rail{display:none}
+.study-compact-input .study-full.mobile-mcq-toolbar-hidden main>.top{visibility:hidden;pointer-events:none}
+:root:not(.study-compact-input) .study-full.mobile-mcq-toolbar-hidden .study-view .study-tools-rail{top:8px}
 
 .ambmc{width:min(100%,1080px);min-width:0;margin:auto;padding:clamp(14px,3vw,35px);display:grid;gap:16px;color:var(--ink);box-sizing:border-box}
 .ambmc-head h1{font-size:clamp(28px,5vw,48px);letter-spacing:-.048em;margin:3px 0 7px;line-height:1.06}
@@ -1294,7 +1294,7 @@ body[data-study-block="obgyn"] :is(.ob-wrap,.ambmc) :focus-visible{outline-color
 .study-tools-menu{margin-top:.35rem;padding-bottom:.55rem;border-bottom:1px solid var(--line)}
 .study-tools-menu .study-highlight-menu{position:static;box-shadow:none;margin:.2rem 0;max-width:none;width:100%}
 .study-tools-menu .study-highlight-colors{flex-wrap:wrap}
-@media (max-width:740px),(hover:none) and (max-width:930px){
+@media (max-width:740px),(hover:none) and (pointer:coarse) and (max-width:930px){
  .study-tools-rail{display:none}
 }
 
@@ -6188,6 +6188,7 @@ window.studySidebar=(()=>{
   }
   toggle.addEventListener("click",()=>{
    expanded=!expanded;paint();
+   config.onLayout?.();
    try{localStorage.setItem(preference,expanded?"expanded":"icons")}catch{}
   });
   top.append(toggle);aside.append(top,nav);view.append(aside);paint()
@@ -6792,8 +6793,17 @@ window.mcqRefreshPosition=(()=>{
 })();
 // One scroll sensor works in the shell and the sandboxed IMD MCQ document.
 let mobileQuestionRoute=false;
-const compactQuestionQuery="(max-width:1180px), (any-pointer:coarse)";
-const compactQuestionMode=window.matchMedia?.(compactQuestionQuery);
+// A secondary touchscreen must not classify an ordinary mouse-driven laptop
+// as a tablet. iPadOS can report a desktop UA and a fine pointer with a trackpad.
+function compactStudyInput(win,nav){
+ const media=win.matchMedia?.("(max-width:740px), (hover:none) and (pointer:coarse)");
+ const tablet=/iPad/.test(nav?.userAgent||"")||(/Mac/.test(nav?.platform||"")&&Number(nav?.maxTouchPoints)>1);
+ return {get matches(){return tablet||Boolean(media?.matches)},addEventListener(kind,callback){media?.addEventListener?.(kind,callback)}};
+}
+const compactQuestionMode=compactStudyInput(window,window.navigator);
+const paintCompactStudyInput=()=>document.documentElement?.classList.toggle("study-compact-input",compactQuestionMode.matches);
+paintCompactStudyInput();
+compactQuestionMode.addEventListener("change",paintCompactStudyInput);
 function watchQuestionScroll(root, scroller, selector, mediaQuery, setCollapsed, {compact,onQuestion}={}){
  const phone=mediaQuery?window.matchMedia?.(mediaQuery):null;
  if(mediaQuery&&!phone)return;
@@ -6896,7 +6906,7 @@ function syncStudyInsets(){
  const header=document.querySelector("main > .top"),view=$("#view"),rect=header?.getBoundingClientRect();
  // Keep the last visible top inset while the mobile bar is hidden. Scroll position stays put.
  const top=rect?.height&&!document.body.classList.contains("mobile-mcq-toolbar-hidden")?Math.min(240,Math.ceil(rect.bottom)+9):studyInsets.top;
- const left=Math.max(0,Math.min(100,parseInt(getComputedStyle(view).getPropertyValue("--study-content-left"),10)||0));
+ const left=Math.max(0,Math.min(180,parseInt(getComputedStyle(view).getPropertyValue("--study-content-left"),10)||0));
  if(top===studyInsets.top&&left===studyInsets.left)return;
  studyInsets={top,left};
  document.body.style.setProperty("--study-content-top",top+"px");
@@ -6990,6 +7000,13 @@ function bridge(initial,channel){
    window.questionHighlighter?.command(x.action,x.value);
    return;
   }
+  if(x.type==="study-overlay-insets"){
+   if(Number.isInteger(x.top)&&x.top>=0&&x.top<=240&&Number.isInteger(x.left)&&x.left>=0&&x.left<=180){
+    document.documentElement.style.setProperty("--study-frame-top",x.top+"px");
+    document.documentElement.style.setProperty("--study-frame-left",x.left+"px");
+   }
+   return;
+  }
   if(x.type!=="study-reward-appearance")return;
   window.imdBookmarkSkin=typeof x.bookmark==="string"&&/^[a-z-]{1,40}$/.test(x.bookmark)?x.bookmark:"classic";
   window.mcqBookmarks?.applySkin(window.imdBookmarkSkin);
@@ -7036,7 +7053,9 @@ function viewModule(slot,mode,growthTarget=null){
    const ankiSeed=ankiCards?'window.imdAnkiCards='+JSON.stringify(ankiCards).replace(/</g,"\\u003c")+';':'';
    const bookmarkSeed=mode==="mcq"?'window.imdBookmarkSkin='+JSON.stringify(String(window.studyRewards?.bookmarkStyle?.()||"classic")).replace(/</g,"\\u003c")+';':'';
    const guestSeed=!owner?'window.studyGuestOsce=()=>parent.postMessage({type:"study-guest-osce-quiz",channel:'+JSON.stringify(channel)+'},"*");':'';
-   const scrollSeed=mode==="mcq"?`const imdCompact=window.matchMedia?.(${JSON.stringify(compactQuestionQuery)});
+   const scrollSeed=mode==="mcq"?`const imdCompact=(${compactStudyInput.toString()})(window,window.navigator);
+   const paintCompact=()=>document.documentElement.classList.toggle("imd-compact-input",imdCompact.matches);
+   paintCompact();imdCompact.addEventListener("change",paintCompact);
    const toolbarChannel=${JSON.stringify(channel)};
    const mobileScroll=(${watchQuestionScroll.toString()})(document,()=>document.getElementById("view-mcq")||document.scrollingElement,"[data-imd-question-stem],[data-custom-batch-stem]",null,collapsed=>{
     document.documentElement.classList.toggle("imd-mcq-bars-hidden",collapsed);
@@ -7048,7 +7067,7 @@ function viewModule(slot,mode,growthTarget=null){
    const growthSeed=mode==="mcq"&&typeof createStudyClock==="function"?
     'window.studyGrowthTarget='+JSON.stringify(growthTarget).replace(/</g,"\\u003c")+';window.studyGrowthClock=('+createStudyClock.toString()+')(row=>parent.postMessage({type:"study-growth-time",channel:'+JSON.stringify(channel)+',row},"*"));':'';
    const cursorSeed=typeof applyStudyCursorArt==="function"?'window.applyStudyCursorArt=('+applyStudyCursorArt.toString()+');':'';
-   const frameInsets=`<style>:root{--study-frame-top:${studyInsets.top}px;--study-frame-left:${studyInsets.left}px}#view-mcq,#view-home,#view-quiz{padding-block-start:var(--study-frame-top);padding-inline-start:var(--study-frame-left);scroll-padding-block-start:var(--study-frame-top)}html.imd-mcq-bars-hidden .imd-portal-top{visibility:hidden;pointer-events:none}@media ${compactQuestionQuery}{.imd-portal-top{position:static!important}}</style>`;
+   const frameInsets=`<style>:root{--study-frame-top:${studyInsets.top}px;--study-frame-left:${studyInsets.left}px}#view-mcq,#view-home,#view-quiz{padding-block-start:var(--study-frame-top);padding-inline-start:var(--study-frame-left);scroll-padding-block-start:var(--study-frame-top)}html.imd-mcq-bars-hidden .imd-portal-top{visibility:hidden;pointer-events:none}html.imd-compact-input .imd-portal-top{position:static!important}</style>`;
    const prefix=policy+frameInsets+'<script>('+bridge.toString()+')('+seed+','+JSON.stringify(channel)+');'+ankiSeed+bookmarkSeed+guestSeed+scrollSeed+positionSeed+growthSeed+cursorSeed+'</'+'script><style>body{overscroll-behavior:contain} html{scrollbar-width:thin}</style>'+(window.studyTheme?.frameMarkup(channel,mode)||'')+'<style>'+(window.studyRewardFrameCSS||'')+'</style>';
    frame.addEventListener("load",()=>{
     status.remove();window.studyTheme?.syncFrame(frame);window.studyRewards?.syncFrame(frame);if(activeViewer?.frame===frame)sendStudyInsets(activeViewer);
@@ -7214,7 +7233,7 @@ function draw(){
  window.studySidebar?.render(libraryAccount?view:null,libraryAccount?{
    leaderboardHref:leaderboard?pathURL([...ids,"leaderboard"]):null,boardOpen:selected.id==="leaderboard",
    growthHref:growth?pathURL([...ids,"growth"]):null,growthOpen:selected.id==="growth",
-   highlight:canHighlight?forwardQuestionHighlight:null,anki:openWorkspaceAnki
+   highlight:canHighlight?forwardQuestionHighlight:null,anki:openWorkspaceAnki,onLayout:syncStudyInsets
  }:null);
  syncStudyInsets();
  const pane=el("section","study-content");
