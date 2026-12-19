@@ -142,8 +142,8 @@ body.study-full{display:block;overflow:hidden}
 @media(max-width:520px){.batch-row{display:block}.batch-label{flex-direction:row;justify-content:space-between;margin-bottom:5px}}
 
 /* Logged-out launch. Keep hidden study navigation inert on entry and while checking the session. */
-body[data-library-access]:not([data-library-access="student"]){grid-template-columns:minmax(0,1fr);min-height:100dvh}
-body[data-library-access]:not([data-library-access="student"])>.rail,body[data-library-access]:not([data-library-access="student"])>#main,body[data-library-access]:not([data-library-access="student"])>.skip{display:none}
+body[data-library-access="checking"]{grid-template-columns:minmax(0,1fr);min-height:100dvh}
+body[data-library-access="checking"]>.rail,body[data-library-access="checking"]>#main,body[data-library-access="checking"]>.skip{display:none}
 .library-gate{display:grid;place-items:center;min-height:100dvh;padding:clamp(18px,5vw,60px);background:var(--paper);color:var(--ink)}
 .library-gate[hidden],.library-gate [hidden]{display:none}
 .gate-card{width:min(100%,580px);border:1px solid var(--line);border-radius:22px;background:var(--white);padding:clamp(24px,5vw,46px);box-shadow:0 14px 45px #132b1810}
@@ -153,6 +153,24 @@ body[data-library-access]:not([data-library-access="student"])>.rail,body[data-l
 .gate-card .actions{margin-top:24px}
 .gate-card .button{font-size:.9375rem;min-height:44px;justify-content:center;padding-inline:19px}
 @media(max-width:420px){.gate-card .actions{align-items:stretch;flex-direction:column}.gate-card .button{width:100%}}
+
+/* Public browsing: study first, account controls remain one tap away. */
+body[data-library-access="guest"] #rail-action-dock,
+body[data-library-access="guest"] #student-menu-open {display:none}
+body[data-library-access="guest"] .top .header-tools {min-width:0; flex-wrap:wrap}
+body[data-library-access="guest"] .study-tabs {min-width:0}
+.guest-study-wrap {width:min(100%,800px);margin-inline:auto;padding:clamp(14px,3vw,28px)}
+.guest-study-head,.guest-study-card {margin-block:0 16px}
+.guest-study-card h2 {font-size:clamp(1.15rem,2vw,1.4rem);line-height:1.45}
+.guest-answer {width:100%;white-space:normal;text-align:start;justify-content:flex-start;padding:12px 14px;line-height:1.4}
+.guest-answer:disabled {opacity:.76;cursor:default}
+.guest-answer.guest-right {background:var(--green-soft,#e1f7e9);color:#164b2c;opacity:1;border-color:#6aab84}
+.guest-answer.guest-wrong {background:#ffe6e8;color:#721f36;opacity:1;border-color:#ea9ea6}
+.guest-mcq-nav {justify-content:space-between;margin-top:1rem}
+#guest-study-dialog {max-width:min(92vw,480px)}
+@media (max-width:410px) {
+ body[data-library-access="guest"] #account-nav .button {padding:4px 6px;font-size:11px}
+}
 
 .ambmc{width:min(100%,1080px);min-width:0;margin:auto;padding:clamp(14px,3vw,35px);display:grid;gap:16px;color:var(--ink);box-sizing:border-box}
 .ambmc-head h1{font-size:clamp(28px,5vw,48px);letter-spacing:-.048em;margin:3px 0 7px;line-height:1.06}
@@ -1156,7 +1174,7 @@ body[data-study-block="obgyn"] :is(.ob-wrap,.ambmc) :focus-visible{outline-color
  <div class="gate-card">
   <div class="gate-brand"><span class="brandmark" aria-hidden="true">✳</span><span>Independent student study project</span></div>
   <h1 id="library-gate-title" tabindex="-1">University Exam Library</h1>
-  <p id="library-gate-status" role="status">Checking your session…</p>
+  <p id="library-gate-status" role="status">Opening the library…</p>
   <div id="library-gate-actions" class="actions" hidden>
    <button id="library-gate-login" class="button" type="button" aria-haspopup="dialog">Log in</button>
    <button id="library-gate-create" class="button secondary" type="button" aria-haspopup="dialog">Create account</button>
@@ -1184,6 +1202,11 @@ body[data-study-block="obgyn"] :is(.ob-wrap,.ambmc) :focus-visible{outline-color
 </main>
 <dialog id="student-menu" aria-labelledby="student-menu-title"><div class="dialog-top"><h2 id="student-menu-title">Student tools</h2><form method="dialog"><button class="button secondary">Close</button></form></div><div id="study-tools-menu" class="study-tools-menu" hidden></div><div id="student-menu-dock"></div></dialog>
 <dialog id="student-panel" aria-labelledby="student-panel-title"></dialog>
+<dialog id="guest-study-dialog" aria-labelledby="guest-study-title" aria-describedby="guest-study-copy">
+ <h2 id="guest-study-title"></h2><p id="guest-study-copy"></p>
+ <div class="actions"><button type="button" id="guest-study-signup" class="button">Create free account</button><button type="button" id="guest-study-login" class="button secondary">Log in</button></div>
+ <form method="dialog" class="actions"><button id="guest-study-close" class="button secondary">Continue browsing</button></form>
+</dialog>
 <dialog id="account-dialog" aria-labelledby="account-title"></dialog><dialog id="pdf-dialog" aria-labelledby="pdf-title"><h2 id="pdf-title">IMD MCQ Collection · 10th–15th batches</h2><p>Current question bank source · PDF page <strong id="pdf-page">1</strong> of 285.</p><div class="actions"><a id="pdf-open" class="button" target="_blank" rel="noopener">Open source page</a><form method="dialog"><button class="button secondary">Close</button></form></div></dialog>
 <dialog id="imd-confirm" aria-labelledby="imd-confirm-title" aria-describedby="imd-confirm-detail">
  <h2 id="imd-confirm-title"></h2><p id="imd-confirm-detail"></p>
@@ -1241,7 +1264,7 @@ body[data-study-block="obgyn"] :is(.ob-wrap,.ambmc) :focus-visible{outline-color
  async function blob(path){
   const u=route(path);
   if(!u)throw Error("This file is not an Exam Library resource.");
-  if(!token&&!signedIn)throw Error("Sign in to open this resource.");
+  if(!token&&!signedIn&&!/^\/(?:obgyn-(?:three\.js|pelvic-mesh\.json)|(?:amb|obgyn)-media\/[a-z0-9-]+\.webp)$/.test(u.pathname))throw Error("Sign in to open this resource.");
   const target=u.pathname+u.search;
   if(!blobs.has(target)){
    const epoch=generation;
@@ -1311,7 +1334,14 @@ body[data-study-block="obgyn"] :is(.ob-wrap,.ambmc) :focus-visible{outline-color
    if (!fallbackDialog.open) fallbackDialog.showModal();
  }
  function bindLink(a, path) {
-   if (!active()) { a.href=path; return a; }
+   if (!active()) {
+     a.href=path;
+     if(path.split("#")[0].endsWith(".pdf")&&!attached.has(a)){
+       attached.set(a,{path});
+       a.addEventListener("click",event=>{if(!scope.accounts?.identity()){event.preventDefault();scope.guestStudy?.gate("resource")}});
+     }
+     return a;
+   }
    const state=attached.get(a);
    if (state) { state.path=path; return a; }
    const data={path,opening:false};
@@ -1321,6 +1351,7 @@ body[data-study-block="obgyn"] :is(.ob-wrap,.ambmc) :focus-visible{outline-color
      event.preventDefault();
      if (data.opening) return;
      const selected=data.path, generation=revision, download=a.download || '';
+     if(selected.split("#")[0].endsWith(".pdf")&&!scope.accounts?.identity()){scope.guestStudy?.gate("resource");return}
      let pending;
      if (!download) {
        try {
@@ -1907,7 +1938,7 @@ window.accounts=(()=>{
  function notify(text="",kind=""){status.textContent=text;status.dataset.kind=kind}
  function paint(){
    window.pagesTransport?.setAuthenticated(!!user);
-   nav.replaceChildren();
+   nav.hidden=Boolean(user);nav.replaceChildren();
    if(user)nav.append($("span","@"+user.username,"account-id"),button("Account",()=>show("manage"),true));
    else nav.append(button("Log in",()=>show("login"),true),button("Create account",()=>show("signup")));
    window.studyRewards?.mount(document.querySelector("#rail-shop"),user?.id||null);
@@ -1958,11 +1989,7 @@ window.accounts=(()=>{
  }
  function save(key,value){
    if(!keys.has(key)||!(value===null||typeof value==="string"&&value.length<=850000))return;
-   if(!user){
-     if(failed)return;
-     try{if(value===null)localStorage.removeItem(key);else localStorage.setItem(key,value)}catch{}
-     return;
-   }
+   if(!user)return;
    if(failed)return;
    if(conflicts.has(key)){notify("This section changed on another device. Reload to continue from its saved progress.","error");return}
    pending.set(key,value);keepMcqDraft(user.id,key,value,records[key]?.rev||0);notify("Saving progress…");queueFlush()
@@ -1970,7 +1997,6 @@ window.accounts=(()=>{
  function snapshot(){
    const out={};
    if(user){for(const k of keys){const v=pending.has(k)?pending.get(k):records[k]?.value;if(typeof v==="string")out[k]=v}}
-   else if(!failed)for(const k of keys){try{const v=localStorage.getItem(k);if(v!==null)out[k]=v}catch{}}
    return out;
  }
  function field(form,{label,name,type="text",autocomplete,min,max=128}){
@@ -1994,6 +2020,7 @@ window.accounts=(()=>{
    return input
  }
  function show(mode,code){
+   if(["signup","login","reset"].includes(mode)&&!user)window.guestStudy?.prepareSignIn();
    const titles={password:"Change password",login:"Log in",signup:"Create a student account",reset:"Reset password",manage:"Your account",recovery:"Save your recovery code"};
    const adminInvite=mode==="signup"?window.studyRewards?.adminInvite():"";
    const title=$("h2",adminInvite?"Create @darkclashy":titles[mode]);title.id="account-title";
@@ -2078,6 +2105,7 @@ window.accounts=(()=>{
  window.addEventListener("beforeunload",e=>{if(user&&pending.size){e.preventDefault();e.returnValue=""}});
  dialog.addEventListener("close",()=>{
   if(dialog.open)return;
+  window.guestStudy?.cancelSignIn();
   for(const input of dialog.querySelectorAll("input"))input.value="";
  });
  async function logout(){
@@ -2391,7 +2419,7 @@ window.ambNotes=(()=>{
  const E=(t,txt,cls)=>{const e=document.createElement(t);if(txt)e.textContent=txt;if(cls)e.className=cls;return e};
  const url=ids=>"#/"+ids.map(encodeURIComponent).join("/");
  const pdf=page=>"/amb-osce-summary.pdf"+(page?"#page="+page:"");
- function A(txt,href,cls){const a=E("a",txt,cls);if(href.startsWith("/")&&window.pagesAssets?.active())return window.pagesAssets.bindLink(a,href);a.href=href;return a}
+ function A(txt,href,cls){const a=E("a",txt,cls);if(href.startsWith("/")&&window.pagesAssets?.bindLink)return window.pagesAssets.bindLink(a,href);a.href=href;return a}
  function outside(a){a.target="_blank";a.rel="noopener noreferrer";return a}
  function intro(title,description,kicker){const h=E("header",null,"amb-intro");h.append(E("span",kicker,"eyebrow"),E("h1",title),E("p",description));return h}
  function list(items,tag="ul"){
@@ -2452,6 +2480,12 @@ window.ambNotes=(()=>{
    const ids=new Set(s.figures||[]);
    const pictures=DATA.figures.filter(f=>ids.has(f.id)).sort((a,b)=>s.figures.indexOf(a.id)-s.figures.indexOf(b.id));
    if(pictures.length){const box=E("aside",null,"station-visual");box.append(E("h2","Source images"),E("p","Figures from the PDF. Select one to see it full size.","amb-muted"));photoList(box,pictures,true);w.append(box)}
+   if(ids.size>pictures.length&&!window.accounts?.identity?.()){
+    const privateFigures=E("p",null,"amb-muted");
+    const sign=E("button","Log in for additional source images","button secondary");sign.type="button";
+    sign.addEventListener("click",()=>window.guestStudy?.gate("resource"));
+    privateFigures.append(sign);w.append(privateFigures);
+   }
    if(s.history?.length || key!=="anesthesia"){
     const hist=stationSection(w,"02","History · spoken script");
     if(s.history?.length){
@@ -4524,10 +4558,12 @@ window.obgynStudy=(()=>{
   const eighth=E("p","The PDF also lists an eighth oral station for 14A: ","ob-caption");
   eighth.append(A("bacterial vaginosis / vulvovaginitis",base+"/osce/oral/oral-bv","ob-source"));d.append(eighth);
   s.append(d);
+  if(!window.guestStudy||window.accounts?.identity?.()){
   const original=disclosure("View the original index image");
   const img=E("img");img.alt="11th to 15th batch OSCE station index, as transcribed in the table above";img.width=809;img.height=675;img.loading="lazy";
   window.pagesAssets?.active()?window.pagesAssets.showImage(img,"/obgyn-media/past-batch-index.webp"):img.src="/obgyn-media/past-batch-index.webp";
   original.append(img);s.append(original);
+  }
   return s
  }
  const norm=v=>String(v??"").toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g," ").trim();
@@ -4722,6 +4758,7 @@ window.obgynStudy=(()=>{
    s.append(pdf("osce",1,"OBGYN OSCE file · 111 pages"),pdf("saq",1,"Compiled OBGYN SAQs · 53 pages"),pdf("ctg",1,"CTG Made Easy · 56 pages"),pdf("instrument",1,"Surgical Instruments · original pp. 1–6"),pdf("instrument",7,"Surgical Instruments · original pp. 7–12"));root.append(s);return
   }
   if(section==="osce"&&lane==="quiz"){
+   if(!window.accounts?.identity?.()&&window.guestStudy){window.guestStudy.locked(root,"quiz");return}
    const waiting=E("p","Loading Master OSCE Quiz…");waiting.setAttribute("role","status");root.append(waiting);
    if(!quizRequest){
     const q=fetch("/obgyn-osce-quiz.json",{credentials:"same-origin",cache:"no-store"}).then(r=>{if(!r.ok)throw Error();return r.json();}).catch(e=>{if(quizRequest===q)quizRequest=null;throw e;});
@@ -5667,10 +5704,148 @@ window.studyAdminDashboard=(()=>{
 })();
 </script>
 <script>"use strict";
+window.guestStudy=(()=>{
+ const sets=new Map(), states=new Map(), limit=10;
+ let notified=false, importOnLogin=false;
+ const practice={amb:"amb_mcq_practice_v1",pediatrics:"ped_mcq_practice_v1",obgyn:"obgyn_mcq_practice_v1"};
+ const imd="imd_5th_year_mcq_rebuilt_state_v2";
+ const dialog=document.getElementById("guest-study-dialog");
+ const n=(tag,txt,cls)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt)e.textContent=txt;return e};
+ const button=(txt,fn,cls="button secondary")=>{const b=n("button",txt,cls);b.type="button";b.addEventListener("click",fn);return b};
+ const text={
+  save:["Save your progress","Create a free account or log in to save the answers from this visit. You can keep practising as a guest."],
+  limit:["You’ve reached the 10-question preview","Log in or create a free account to open the rest of this block and save your progress."],
+  quiz:["Log in to take the OSCE quiz","You can study all OSCE stations without an account. The quiz and saved results need a free account."],
+  resource:["Log in to open the study resource","You can keep studying the OSCE stations as a guest. The original source files require a free account."],
+  account:["Log in to continue","Create a free account or log in to use this feature."],
+ };
+ function gate(kind="account"){
+  if(accounts.identity()||dialog.open||document.getElementById("account-dialog").open)return;
+  const [title,copy]=text[kind]||text.account;
+  document.getElementById("guest-study-title").textContent=title;
+  document.getElementById("guest-study-copy").textContent=copy;
+  dialog.showModal();
+  document.getElementById("guest-study-close").focus();
+ }
+ for(const name of ["login","signup"])document.getElementById("guest-study-"+name).addEventListener("click",()=>{
+   prepareSignIn();dialog.close();accounts.open(name);
+ });
+ function prepareSignIn(){if(!accounts.identity()&&[...states.values()].some(s=>s.answers.size))importOnLogin=true}
+ function cancelSignIn(){if(!accounts.identity())importOnLogin=false}
+ function locked(target,kind){
+  const [title,copy]=text[kind]||text.account;
+  const panel=n("section",null,"study-empty guest-restricted");
+  panel.append(n("h1",title),n("p",copy),button("Log in or create an account",()=>gate(kind),"button"));
+  target.replaceChildren(panel);gate(kind);
+ }
+ function data(block){
+  if(!sets.has(block)){
+   const request=fetch("/study-api/guest/mcq?block="+encodeURIComponent(block),{cache:"no-store"})
+    .then(async r=>{if(!r.ok)throw Error();const {questions}=await r.json();if(questions?.length!==limit)throw Error();return questions})
+    .catch(e=>{sets.delete(block);throw e});
+   sets.set(block,request);
+  }
+  return sets.get(block);
+ }
+ function state(block){
+  if(!states.has(block))states.set(block,{index:0,answers:new Map()});
+  return states.get(block);
+ }
+ function render(target,block,title){
+  const root=n("div",null,"ambmc-wrap guest-study-wrap"),head=n("header",null,"ambmc-head guest-study-head");
+  head.append(n("span",title.toUpperCase()+" · GUEST PREVIEW","eyebrow"),n("h1","MCQ practice"),n("p","Try 10 questions for this block. A free account unlocks the rest and saves your progress."));
+  const working=n("div"), status=n("p","Loading guest questions…");
+  status.setAttribute("role","status");working.append(status);root.append(head,working);target.replaceChildren(root);
+  const s=state(block);
+  data(block).then(questions=>{
+   if(!root.isConnected||accounts.identity())return;
+   function draw(focus){
+    if(!root.isConnected||accounts.identity())return;
+    const q=questions[s.index],mark=s.answers.get(q.id),card=n("section",null,"ambmc-card guest-study-card");
+    const count=n("div",null,"ambmc-meter");
+    count.append(n("strong","Question "+(s.index+1)+" of "+limit),n("span",s.answers.size+" answered"));
+    const stem=n("h2",q.stem);stem.tabIndex=-1;
+    const options=n("fieldset",null,"ambmc-options"),legend=n("legend","Choose one answer","ambmc-sr");options.append(legend);
+    for(const [i,o] of q.options.entries()){
+     const pick=button(o.label+". "+o.text,()=>{
+      if(s.answers.has(q.id))return;
+      s.answers.set(q.id,{choice:i,correct:o.label===q.answer});
+      draw("feedback");
+      if(!notified){notified=true;gate("save")}
+     },"button secondary guest-answer");
+     if(mark){
+      pick.disabled=true;
+      if(o.label===q.answer)pick.classList.add("guest-right");
+      if(i===mark.choice&&o.label!==q.answer)pick.classList.add("guest-wrong");
+      if(i===mark.choice)pick.setAttribute("aria-label",pick.textContent+" (your answer)");
+     }
+     options.append(pick);
+    }
+    const actions=n("div",null,"actions guest-mcq-nav");
+    const prev=button("← Previous",()=>{s.index--;draw("stem")});
+    prev.disabled=s.index===0;
+    const last=s.index===limit-1;
+    const next=button(last?"Continue to full bank →":"Next question →",()=>{
+     if(last){gate("limit");return}
+     s.index++;draw("stem");
+    },"button");
+    actions.append(prev,next);card.append(count,stem,options);
+    let feedback;
+    if(mark){
+     const detail=n("section",null,"ambmc-feedback");
+     feedback=n("h3",mark.correct?"Correct":"Incorrect");feedback.tabIndex=-1;
+     const key=q.options.find(o=>o.label===q.answer);
+     detail.append(feedback,n("p","Reported answer: "+q.answer+". "+key.text),n("p",q.explanation),
+      n("p","Study material from a student recall bank, not clinical guidance.","ambmc-feedback-caption"));
+     card.append(detail);
+    }
+    card.append(actions);working.replaceChildren(card);
+    if(focus==="feedback")feedback?.focus();if(focus==="stem")stem.focus();
+   }
+   draw();
+  }).catch(()=>{if(root.isConnected)working.replaceChildren(n("p","Couldn’t load the questions."),button("Retry",()=>render(target,block,title)))});
+ }
+ function applyGuestProgress(){
+  if(!accounts.identity())return;
+  // Accepting the sign-in prompt opts in to saving this tab’s attempts.
+  if(importOnLogin){
+   const snapshot=accounts.snapshot();
+   for(const [block,s] of states){
+    if(!s.answers.size)continue;
+    const key=block==="imd"?imd:practice[block];
+    if(!key)continue;
+    let row;try{row=JSON.parse(snapshot[key]||"{}")}catch{continue}
+    if(row===null||typeof row!=="object"||Array.isArray(row))continue;
+    let changed=false;
+    if(block==="imd"){
+     row.answers??={};row.missed??=[];row.revealed??={};row.imdPracticeHistory??={};
+     if(!Array.isArray(row.missed))continue;
+     for(const [id,a] of s.answers){
+      if(Object.hasOwn(row.answers,id)||Object.hasOwn(row.imdPracticeHistory,id)||row.missed.includes(id))continue;
+      row.answers[id]=a.choice;row.imdPracticeHistory[id]=a.correct?1:0;
+      if(!a.correct)row.missed.push(id);
+      changed=true;
+     }
+    }else{
+     for(const [id,a] of s.answers){
+      if(Object.hasOwn(row,id))continue;
+      row[id]=a.correct?"right":"wrong";changed=true;
+     }
+    }
+    if(changed)accounts.save(key,JSON.stringify(row));
+   }
+  }
+  states.clear();importOnLogin=false;notified=false;
+  if(dialog.open)dialog.close();
+ }
+ return {gate,locked,render,applyGuestProgress,prepareSignIn,cancelSignIn};
+})();
+</script>
+<script>"use strict";
 const $=s=>document.querySelector(s);
 function el(tag,cls,txt){const n=document.createElement(tag);if(cls)n.className=cls;if(txt)n.textContent=txt;return n}
 const pathURL=parts=>"#/"+parts.map(encodeURIComponent).join("/");
-function link(cls,label,href){const a=el("a",cls,label);if(href.startsWith("/")&&window.pagesAssets?.active())return window.pagesAssets.bindLink(a,href);a.href=href;return a}
+function link(cls,label,href){const a=el("a",cls,label);if(href.startsWith("/")&&window.pagesAssets?.bindLink)return window.pagesAssets.bindLink(a,href);a.href=href;return a}
 const levels=[
  ["University","Choose your university","Start with your university to see its available programs and exam material.","Available universities"],
  ["Program","Choose your program","Browse programs and pick the one you study.","Available programs"],
@@ -5775,7 +5950,7 @@ async function openWorkspaceAnki(close){
 }
 function viewModule(slot,mode){
  const owner=libraryAccount;
- if(!owner||owner!==accounts.identity())return;
+ if(owner!==accounts.identity()||(!owner&&mode!=="osce"))return;
  const status=el("p","loading","Loading "+(mode==="mcq"?"MCQ practice":"OSCE stations")+"…");
  status.setAttribute("role","status");slot.replaceChildren(status);
  Promise.all([readModule(mode),accounts.ready(),mode==="mcq"?studyAnki.manifest():null]).then(([html,,ankiCards])=>{
@@ -5786,11 +5961,12 @@ function viewModule(slot,mode){
    frame.setAttribute("sandbox","allow-scripts allow-forms");
    frame.allowFullscreen=true;
    const namespace=mode==="mcq"?["imd_5th_year_mcq_rebuilt_state_v2","imd_individual_batch_attempts_v1","imd_mcq_bookmarks_v1"]:["imd_osce_missed_q_v1"];
-   const seed=JSON.stringify(Object.fromEntries(Object.entries(accounts.snapshot()).filter(([k])=>namespace.includes(k)))).replace(/</g,"\\u003c");
+   const seed=JSON.stringify(owner?Object.fromEntries(Object.entries(accounts.snapshot()).filter(([k])=>namespace.includes(k))):{}).replace(/</g,"\\u003c");
    const policy=`<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'; img-src ${location.origin} data: blob:; media-src data: blob:; connect-src 'none'; frame-src 'none'; form-action 'none';">`;
    const ankiSeed=ankiCards?'window.imdAnkiCards='+JSON.stringify(ankiCards).replace(/</g,"\\u003c")+';':'';
    const bookmarkSeed=mode==="mcq"?'window.imdBookmarkSkin='+JSON.stringify(String(window.studyRewards?.bookmarkStyle?.()||"classic")).replace(/</g,"\\u003c")+';':'';
-   const prefix=policy+'<script>('+bridge.toString()+')('+seed+','+JSON.stringify(channel)+');'+ankiSeed+bookmarkSeed+'</'+'script><style>body{overscroll-behavior:contain} html{scrollbar-width:thin}</style>'+(window.studyTheme?.frameMarkup(channel,mode)||'')+'<style>'+(window.studyRewardFrameCSS||'')+'</style>';
+   const guestSeed=!owner?'window.studyGuestOsce=()=>parent.postMessage({type:"study-guest-osce-quiz",channel:'+JSON.stringify(channel)+'},"*");':'';
+   const prefix=policy+'<script>('+bridge.toString()+')('+seed+','+JSON.stringify(channel)+');'+ankiSeed+bookmarkSeed+guestSeed+'</'+'script><style>body{overscroll-behavior:contain} html{scrollbar-width:thin}</style>'+(window.studyTheme?.frameMarkup(channel,mode)||'')+'<style>'+(window.studyRewardFrameCSS||'')+'</style>';
    frame.addEventListener("load",()=>{
     status.remove();window.studyTheme?.syncFrame(frame);window.studyRewards?.syncFrame(frame);
     if(mode==="mcq"&&activeViewer?.frame===frame&&owner===accounts.identity())
@@ -5807,8 +5983,12 @@ function viewModule(slot,mode){
 }
 addEventListener("message",e=>{
  const v=activeViewer;
- if(!libraryAccount||libraryAccount!==accounts.identity()||!v||!v.frame.isConnected||e.source!==v.frame.contentWindow||e.origin!=="null")return;
+ if(libraryAccount!==accounts.identity()||!v||!v.frame.isConnected||e.source!==v.frame.contentWindow||e.origin!=="null")return;
  const x=e.data;
+ if(!libraryAccount){
+  if(v.mode==="osce"&&x?.type==="study-guest-osce-quiz"&&x.channel===v.channel)window.guestStudy.gate("quiz");
+  return;
+ }
  if(x?.type==="study-social-activity"&&x.channel===v.channel&&v.account===accounts.identity())return window.studySocial?.noteActivity?.();
  if(x?.type==="imd-source-page")return openPdf(x.page);
  if(x?.type==="study-imd-ask-ai"&&x.channel===v.channel&&v.mode==="mcq"&&v.account===accounts.identity())
@@ -5858,7 +6038,7 @@ function draw(){
  window.questionHighlighter?.reset();
  const confirmation=$("#imd-confirm");if(confirmation?.open)confirmation.close("cancel");
  activeViewer=null;
- if(!accessReady||!libraryAccount||libraryAccount!==accounts.identity())return;
+ if(!accessReady||libraryAccount!==accounts.identity())return;
  if(location.hash==="#/admin/accounts"&&window.studyAdminDashboard){
    const view=$("#view"),toolbar=$("#workspace-tools"),crumbs=$("#crumbs");
    document.body.classList.remove("study-full","library-home");delete document.body.dataset.studyBlock;
@@ -5866,7 +6046,7 @@ function draw(){
    crumbs.replaceChildren(link("","Back to Exam Library","#/"));
    $("#path").replaceChildren();view.className="";view.replaceChildren();
    document.title="Accounts dashboard | University Exam Library";
-   window.studyAdminDashboard.render(view);return;
+   if(libraryAccount)window.studyAdminDashboard.render(view);else window.guestStudy.locked(view,"account");return;
  }
  const {chain,list,section,station,topic}=parseRoute(), ids=chain.map(x=>x.id);
  const depth=chain.length,current=chain.at(-1), crumbs=$("#crumbs"), path=$("#path"),view=$("#view");
@@ -5897,6 +6077,7 @@ function draw(){
    const hero=el("header","hero"),heroBody=el("div","");
    const [label,title,desc]=levels[depth];
    heroBody.append(el("div","eyebrow","STEP "+String(depth+1).padStart(2,"0")+" / "+label.toUpperCase()),el("h1","",title),el("p","",desc));
+   if(!libraryAccount&&depth===0)heroBody.append(el("p","guest-welcome","Study OSCE stations or try 10 MCQs per block without an account. Log in when you want to save your progress."));
    hero.append(heroBody);view.append(hero);
    const head=el("div","section-head");head.append(el("h2","",levels[depth][3]),el("span","count",list.length+" available"));view.append(head);
    const cards=el("div","cards");
@@ -5923,12 +6104,17 @@ function draw(){
  });
  toolbar.append(back,name,nav);
  const canHighlight=selected.id==="mcq"||(current.id==="obgyn"&&selected.id==="osce"&&station==="quiz");
- window.studySidebar?.render(view,{
+ window.studySidebar?.render(libraryAccount?view:null,libraryAccount?{
    leaderboardHref:leaderboard?pathURL([...ids,"leaderboard"]):null,boardOpen:selected.id==="leaderboard",
    highlight:canHighlight?forwardQuestionHighlight:null,anki:openWorkspaceAnki
- });
+ }:null);
  const pane=el("section","study-content");
  pane.setAttribute("aria-label",selected.title);
+ if(!libraryAccount){
+   if(selected.id==="mcq"){view.append(pane);window.guestStudy.render(pane,current.id,current.name);return}
+   if(selected.id==="osce"&&station==="quiz"){view.append(pane);window.guestStudy.locked(pane,"quiz");return}
+   if(selected.id==="resources"||selected.id==="saq"||selected.id==="leaderboard"){view.append(pane);window.guestStudy.locked(pane,selected.id==="resources"?"resource":"account");return}
+ }
  if(selected.id==="leaderboard"){
    pane.classList.add("study-leaderboard-page");pane.tabIndex=0;view.append(pane);window.studySocial.renderBoard(pane,{block:current.id,name:current.name});return;
  }
@@ -6004,8 +6190,8 @@ function updateLibraryAccess(){
  libraryAccount=next;
  if(visitAccount!==next){visitAccount=next;visitPending=Boolean(next);if(next)recordLibraryVisit()}
  const gate=$("#library-gate"), changed=previous!==next;
- gate.hidden=!!next;
- document.body.dataset.libraryAccess=next?'student':accessReady?'signin':'checking';
+ gate.hidden=accessReady;
+ document.body.dataset.libraryAccess=next?'student':accessReady?'guest':'checking';
  $("#library-gate-actions").hidden=!accessReady;
  $("#library-gate-status").textContent=accessReady?'Log in or create a student account to use the library. Your progress is saved to your account.':'Checking your session…';
  if(changed){
@@ -6022,21 +6208,18 @@ function updateLibraryAccess(){
    const dialog=$(selector);if(dialog?.open)dialog.close();
   }
  }
- if(next){draw();resumeLectureLink();return;}
- activeViewer=null;
- window.studySidebar?.render(null);
- document.title='University Exam Library';
- document.body.classList.remove('study-full','library-home');
- delete document.body.dataset.studyBlock;
- for(const selector of ['#view','#path','#crumbs','#workspace-tools'])$(selector).replaceChildren();
- if(changed&&!$("#account-dialog").open)$("#library-gate-title").focus({preventScroll:true});
+ if(!accessReady)return;
+ if(next&&changed)window.guestStudy.applyGuestProgress();
+ draw();
+ if(next)resumeLectureLink();
 }
 $("#library-gate-login").addEventListener('click',()=>accounts.open('login'));
 $("#library-gate-create").addEventListener('click',()=>accounts.open('signup'));
 $(".skip").addEventListener("click",e=>{e.preventDefault();$("#main").focus()});
 addEventListener("study-account-change",updateLibraryAccess);
 addEventListener("hashchange",()=>{
- if(!libraryAccount)return;
+ if(!accessReady)return;
+ if($("#guest-study-dialog")?.open)$("#guest-study-dialog").close();
  draw();
  const obgynPane=$('body[data-study-block="obgyn"] .study-content');
  (obgynPane||$("#main")).focus({preventScroll:true});
