@@ -177,11 +177,12 @@ body[data-library-access="guest"] .study-tabs {min-width:0}
  body[data-library-access="guest"] #account-nav .button {padding:4px 6px;font-size:11px}
 }
 
-/* Study navigation uses the current block palette and a moving active pill. */
+/* Matching floating navigation surfaces, in the block's own palette. */
+body.study-full{--study-dock-radius:16px;--study-dock-shadow:0 3px 12px rgb(0 0 0 / .075)}
 .study-full main>.top{
  margin:7px clamp(7px,1.5vw,20px) 3px;
- padding:5px 10px;border:1px solid var(--line);border-radius:16px;
- box-shadow:0 3px 12px rgb(0 0 0 / .075);
+ padding:5px 10px;border:1px solid var(--line);border-radius:var(--study-dock-radius);
+ box-shadow:var(--study-dock-shadow);
  transition:background-color .24s ease,border-color .24s ease;
 }
 .study-full main>.top .study-tabs{
@@ -198,7 +199,7 @@ body[data-library-access="guest"] .study-tabs {min-width:0}
 .study-full main>.top .study-tabs[data-motion-tabs] .tab[aria-current]{background-color:transparent;color:#fff}
 .study-tab-indicator{
  position:absolute;z-index:0;top:0;left:0;border-radius:999px;
- background:var(--dark);pointer-events:none;transition:background-color .24s ease;
+ background:var(--dark);pointer-events:none;transform-origin:top left;transition:background-color .18s ease;
 }
 .study-full #student-menu{
  position:fixed;top:clamp(58px,10dvh,104px);right:clamp(7px,2vw,20px);left:auto;bottom:auto;
@@ -207,17 +208,31 @@ body[data-library-access="guest"] .study-tabs {min-width:0}
 }
 @keyframes study-dropdown-in{from{opacity:0;transform:translateY(-7px) scale(.985)}to{opacity:1;transform:none}}
 .study-full #student-menu[open],.study-highlighter[open]>.study-highlight-menu{animation:study-dropdown-in .19s cubic-bezier(.22,.7,.22,1) both}
-.study-full .study-view.study-with-tools{transition:grid-template-columns .24s cubic-bezier(.22,.7,.22,1)}
+/* Resize the question pane once when toggling; only the light labels animate. */
+.study-full .study-view.study-with-tools{grid-template-columns:68px minmax(0,1fr)}
+.study-full .study-view.study-with-tools.study-tools-expanded{grid-template-columns:174px minmax(0,1fr)}
+.study-full .study-view .study-tools-rail{
+ align-self:start;margin:6px 7px 10px 8px;padding:4px;
+ background:var(--theme-header,var(--white));border:1px solid var(--line);
+ border-radius:var(--study-dock-radius);box-shadow:var(--study-dock-shadow);
+}
+.study-full .study-tools-rail .study-tools-top{padding-bottom:4px;margin-bottom:4px}
 .study-full .study-tools-rail[data-expanded] .study-tool-row{
- justify-content:flex-start;padding-inline:.74rem;column-gap:.5rem;
- transition:background-color .16s ease,border-color .16s ease,column-gap .18s ease;
+ justify-content:flex-start;padding-inline:.53rem;column-gap:.44rem;min-height:37px;border-radius:11px;
+ transition:background-color .14s ease,border-color .14s ease;
 }
 .study-full .study-tools-rail[data-expanded] .study-tool-label{
- display:block;max-width:130px;opacity:1;transform:translateX(0);
- transition:max-width .22s cubic-bezier(.22,.7,.22,1),opacity .13s ease,transform .22s cubic-bezier(.22,.7,.22,1);
+ display:block;max-width:125px;opacity:1;transform:translateX(0);
+ transition:opacity .13s ease,transform .17s cubic-bezier(.2,.72,.25,1);
 }
 .study-full .study-tools-rail[data-expanded=false] .study-tool-row{column-gap:0}
-.study-full .study-tools-rail[data-expanded=false] .study-tool-label{max-width:0;opacity:0;transform:translateX(-3px)}
+.study-full .study-tools-rail[data-expanded=false] .study-tool-label{max-width:0;opacity:0;transform:translateX(-4px)}
+.study-full .study-tools-rail .study-tool-row[aria-current=page]{
+ background:var(--dark);color:#fff;border-color:transparent;
+}
+@media (max-width:740px),(hover:none) and (max-width:930px){
+ .study-full .study-view.study-with-tools,.study-full .study-view.study-with-tools.study-tools-expanded{grid-template-columns:minmax(0,1fr)}
+}
 @media(max-width:670px){
  .study-full main>.top{margin:4px 6px 2px;padding:4px 6px;border-radius:12px}
  .study-full main>.top .study-tabs{grid-column:1/-1;max-width:100%;padding:2px;gap:2px;border-radius:11px}
@@ -3659,7 +3674,6 @@ window.ambMcq=(()=>{
   const mode=i>=0?path[i+1]:"", sub=i>=0?path[i+2]:"", topic=i>=0?path[i+3]:"";
   function onReady(data){
    if(!root.isConnected)return;
-   window.studyNavMotion?.reveal(root);
    root.replaceChildren();
    if(data.pending){root.append(intro("Master MCQ Portal","The "+cfg.name+" MCQ compilation has not been imported yet.",(cfg.name+" · "+cfg.year).toUpperCase()));return}
    ctx={...ctx,mock:data.examMode==="mock",sourceFiles:cfg.id==="obgyn"?data.sourceFiles:null};
@@ -3676,6 +3690,7 @@ window.ambMcq=(()=>{
     root.classList.add("ambmc-dashboard");
     dashboard(root,ctx,data,mode==="browse"&&Object.hasOwn(ctx.cfg.specs,sub)?sub:"");
    }
+   window.studyNavMotion?.reveal(root);
   }
   root.append(notice("Loading "+cfg.name+" questions…"));
   Promise.all([Promise.resolve(window.accounts?.ready?.()).catch(()=>{}),bankData(cfg)]).then(([,data])=>onReady(data),()=>{if(root.isConnected)root.replaceChildren(notice("The "+cfg.name+" question bank couldn’t load."),btn("Retry",()=>{root.remove();render(pane,ctx)}))})
@@ -6076,7 +6091,7 @@ window.studyGrowth=(()=>{
     const data=await api("read",{},auth);
     if(!pane.isConnected||window.accounts.identity()!==auth)return;
     const s=data.blocks?.[block];if(!s)throw Error();
-    paint(s);window.studyNavMotion?.reveal(body);
+    paint(s);window.studyNavMotion?.reveal(head);
    }catch{
     if(!pane.isConnected||window.accounts.identity()!==auth)return;
     const retry=e("button","button secondary","Try again");retry.type="button";retry.onclick=()=>{body.replaceChildren(loading);load();};
@@ -6160,47 +6175,64 @@ window.studyGrowth=(()=>{
 <script>"use strict";
 window.studyNavMotion=(()=>{
  const reduced=window.matchMedia?.("(prefers-reduced-motion: reduce)");
- const easing="cubic-bezier(.22,.7,.22,1)";
+ const easing="cubic-bezier(.2,.72,.25,1)";
  let last=null,observer=null;
  const px=n=>n+"px";
  function tabBox(nav,active){
   const p=nav.getBoundingClientRect(),a=active.getBoundingClientRect();
-  if(!p.width||!a.width)return null;
+  if(!p.width||!a.width||!a.height)return null;
   return {x:a.left-p.left-nav.clientLeft,y:a.top-p.top-nav.clientTop,w:a.width,h:a.height};
  }
- const frame=b=>({transform:`translate(${px(b.x)},${px(b.y)})`,width:px(b.w),height:px(b.h)});
+ const position=b=>`translate3d(${px(b.x)},${px(b.y)},0)`;
+ // If someone switches tabs again mid-slide, begin at the visible pill.
+ function capture(){
+  if(last?.pill?.isConnected&&last.animation?.playState==="running")
+   last.visible=tabBox(last.nav,last.pill);
+ }
+ function reveal(node){
+  if(!last?.changed||reduced?.matches||!node?.isConnected)return;
+  // Keep the short fade on a small header, not the entire bank or iframe.
+  const head=node.matches?.("header")?node:node.querySelector?.(".ambmc-board-bar,.ambmc-head,.amb-intro,.growth-hero");
+  if(head&&!last.faded){
+   last.faded=true;
+   head.animate?.([{opacity:.76,transform:"translate3d(0,3px,0)"},{opacity:1,transform:"translate3d(0,0,0)"}],{duration:160,easing});
+  }
+ }
  function render(nav,view,block,section){
   observer?.disconnect();observer=null;
-  const prior=last,sameBlock=prior?.block===block,changed=prior&&(prior.block!==block||prior.section!==section);
-  const state=last={nav,block,section,box:null,changed};
+  const prior=last,sameBlock=prior?.block===block,changed=Boolean(prior&&(prior.block!==block||prior.section!==section));
+  prior?.animation?.cancel();
+  const state=last={nav,block,section,box:null,visible:null,pill:null,animation:null,changed,faded:false};
   const active=nav.querySelector("[aria-current=page]");
   if(active){
-   const pill=document.createElement("span");
+   const pill=state.pill=document.createElement("span");
    pill.className="study-tab-indicator";pill.setAttribute("aria-hidden","true");nav.prepend(pill);
-   let first=true,animation=null;
+   let first=true;
    const place=()=>{
     if(!nav.isConnected||last!==state)return;
     const box=tabBox(nav,active);if(!box)return;
     if(state.box&&["x","y","w","h"].every(k=>Math.abs(state.box[k]-box[k])<.2))return;
-    state.box=box;animation?.cancel();Object.assign(pill.style,frame(box));nav.setAttribute("data-motion-tabs","");
-    if(first&&sameBlock&&changed&&prior.box&&!reduced?.matches)animation=pill.animate?.([frame(prior.box),frame(box)],{duration:260,easing});
+    state.box=box;state.animation?.cancel();
+    Object.assign(pill.style,{width:px(box.w),height:px(box.h),transform:position(box)});
+    nav.setAttribute("data-motion-tabs","");
+    const from=prior?.visible||prior?.box;
+    if(first&&sameBlock&&changed&&from&&!reduced?.matches){
+     // Set size once. The compositor handles movement and scale without resizing every frame.
+     state.animation=pill.animate?.([
+      {transform:`${position(from)} scale(${from.w/box.w},${from.h/box.h})`},{transform:position(box)}
+     ],{duration:185,easing});
+    }
     first=false;
    };
    place();
    if(typeof ResizeObserver==="function"){observer=new ResizeObserver(place);observer.observe(nav);observer.observe(active);}
   }
   if(changed&&!reduced?.matches)requestAnimationFrame(()=>{
-   if(!nav.isConnected||last!==state||reduced?.matches)return;
-   const pane=view.querySelector(":scope > .study-content");
-   if(pane&&!pane.querySelector(".study-viewport")&&!pane.querySelector(".ambmc-note"))reveal(pane);
+   if(nav.isConnected&&last===state)reveal(view.querySelector(":scope > .study-content"));
   });
  }
- function reveal(node){
-  if(!last?.changed||reduced?.matches||!node?.isConnected)return;
-  node.animate?.([{opacity:.55,clipPath:"inset(0 0 3% 0)"},{opacity:1,clipPath:"inset(0 0 0 0)"}],{duration:245,easing});
- }
- function clear(){observer?.disconnect();observer=null;last=null;}
- return {render,reveal,clear};
+ function clear(){observer?.disconnect();observer=null;last?.animation?.cancel();last=null;}
+ return {render,reveal,capture,clear};
 })();
 </script>
 <script>"use strict";
@@ -6423,7 +6455,7 @@ function viewModule(slot,mode,growthTarget=null){
     'window.studyGrowthTarget='+JSON.stringify(growthTarget).replace(/</g,"\\u003c")+';window.studyGrowthClock=('+createStudyClock.toString()+')(row=>parent.postMessage({type:"study-growth-time",channel:'+JSON.stringify(channel)+',row},"*"));':'';
    const prefix=policy+'<script>('+bridge.toString()+')('+seed+','+JSON.stringify(channel)+');'+ankiSeed+bookmarkSeed+guestSeed+scrollSeed+growthSeed+'</'+'script><style>body{overscroll-behavior:contain} html{scrollbar-width:thin}</style>'+(window.studyTheme?.frameMarkup(channel,mode)||'')+'<style>'+(window.studyRewardFrameCSS||'')+'</style>';
    frame.addEventListener("load",()=>{
-    status.remove();if(frame.isConnected)window.studyNavMotion?.reveal(frame);window.studyTheme?.syncFrame(frame);window.studyRewards?.syncFrame(frame);
+    status.remove();window.studyTheme?.syncFrame(frame);window.studyRewards?.syncFrame(frame);
     if(mode==="mcq"&&activeViewer?.frame===frame&&owner===accounts.identity())
      frame.contentWindow.postMessage({type:"study-question-highlight",channel,action:"mode",value:window.questionHighlighter?.mode()||"off"},"*");
    },{once:true});
@@ -6492,6 +6524,7 @@ function parseRoute(){
  return {chain,list,section:chain.length===4?ids[4]:"",station:ids[5]||"",topic:ids[6]||""};
 }
 function draw(){
+ window.studyNavMotion?.capture();
  window.studyGrowth?.reset();
  mobileQuestionRoute=false;mobileLocalScroll?.reset();mobileToolbar(false);
  window.studyAskAI?.hide();
