@@ -317,6 +317,9 @@ body.study-full .study-content.ambmc-pane{overflow:auto;overscroll-behavior:cont
 .ambmc-topic-card.is-complete{opacity:.76}
 .ambmc-topic-card.is-complete:hover,.ambmc-topic-card.is-complete:focus-visible{opacity:1}
 
+.ambmc-option-reason{display:block;margin-block-start:.3rem;font-size:.875rem;line-height:1.45;font-weight:400}
+.guest-option-reason{padding-inline:.75rem;font-size:.875rem;line-height:1.4}
+
 
 /* The project navigation stays neutral; each full-screen block has its own palette. */
 body[data-study-block="amb"]{
@@ -3085,6 +3088,12 @@ window.ambMcq=(()=>{
    const list=el("ul");for(const [label,txt] of Object.entries(value))if(typeof txt==="string")list.append(el("li",label+": "+txt));if(list.childElementCount)parent.append(list)
   }
  }
+ function reviewedReasoning(q){
+  const r=q.lectureReasoning;
+  if(!r||!q.options?.length||r.answer!==validKey(q)||r.stem!==q.stem||r.page!==q.lecture?.page||q.lecture?.conflict)return null;
+  if(Object.keys(r.choices).length!==q.options.length||q.options.some(o=>r.choices[pickOption(o)]!==o.text))return null;
+  return r;
+ }
  function feedback(q,selected,retry){
   const key=validKey(q), n=el("section",null,"ambmc-feedback"), wrong=key&&selected&&selected!==key;
   const reported=q.options.find(o=>pickOption(o)===key), picked=q.options.find(o=>pickOption(o)===selected);
@@ -3093,15 +3102,18 @@ window.ambMcq=(()=>{
   const h=el("h3",status,wrong?"ambmc-bad":key&&selected?"ambmc-good":null);h.tabIndex=-1;n.append(h);
   if(reported)n.append(el("p","Reported answer: "+key+". "+reported.text,"ambmc-key-answer"));
   else n.append(el("p","The supplied PDF does not provide a scorable key for this question."));
-  if(q.why){n.append(el("h4","Source explanation"));lines(n,q.why)}
+  const reasoning=reviewedReasoning(q);
+  if(reasoning){n.append(el("h4","Why this is the best answer"));lines(n,reasoning.why)}
+  else if(q.why){n.append(el("h4","Source explanation"));lines(n,q.why)}
   else n.append(el("p","No separate explanation was recorded in the PDF."));
   if(picked&&(wrong||!key)){
    const choice=el("div",null,wrong?"ambmc-chosen-wrong":"ambmc-chosen-neutral");
    choice.append(el("strong","Your choice: "+selected+". "+picked.text));n.append(choice);
   }
-  if(q.whyNot&&(typeof q.whyNot==="string"||Object.keys(q.whyNot).length)){n.append(el("h4","Other options in the PDF"));lines(n,q.whyNot)}
-  if(q.note||q.flags?.length){
+  if(!reasoning&&q.whyNot&&(typeof q.whyNot==="string"||Object.keys(q.whyNot).length)){n.append(el("h4","Other options in the PDF"));lines(n,q.whyNot)}
+  if(q.note||q.flags?.length||(reasoning&&(q.why||q.whyNot))){
    const details=el("details",null,"ambmc-source-detail");details.append(el("summary","PDF notes and flags"));
+   if(reasoning){if(q.why)lines(details,q.why);if(q.whyNot)lines(details,q.whyNot)}
    if(q.note)lines(details,q.note);if(q.flags?.length)lines(details,q.flags);n.append(details)
   }
   const reviewImages=imageSet({images:q.reviewImages,mediaBase:q.mediaBase});if(reviewImages){n.append(el("h4","Source figures for review"),reviewImages)}
@@ -3163,6 +3175,7 @@ window.ambMcq=(()=>{
   if(!q.options?.length)card.append(notice("No selectable options were recorded for this question."));
   else{
    const box=el("fieldset",null,"ambmc-options");box.append(el("legend",reveal?"Answer choices":"Choose one answer","ambmc-sr"));
+   const reasoning=reveal?reviewedReasoning(q):null;
    const key=validKey(q), visible=q.options.filter(o=>!hidden.includes(pickOption(o))).length;
    for(const opt of q.options){
     const val=pickOption(opt), collapsed=!reveal&&hidden.includes(val);
@@ -3177,7 +3190,9 @@ window.ambMcq=(()=>{
       const input=el("input");input.type="radio";input.name="amb-mcq-choices";input.value=val;input.checked=selected===val;
       input.addEventListener("change",()=>{if(input.checked)onChoose?.(val)});row.append(input);
      }
-     row.append(el("strong",val,"ambmc-letter"),el("span",opt.text||"Option text not recorded"));
+     const label=el("span",opt.text||"Option text not recorded");
+     if(reasoning?.options[val])label.append(el("small",reasoning.options[val],"ambmc-option-reason"));
+     row.append(el("strong",val,"ambmc-letter"),label);
      if(reveal&&key===val){row.classList.add("ambmc-correct");row.append(el("span",selected===val?"Correct · Your choice":"PDF key","ambmc-option-verdict"))}
      if(reveal&&selected===val&&key!==val){
       if(key)row.classList.add("ambmc-missed");
@@ -5780,6 +5795,7 @@ window.guestStudy=(()=>{
       if(i===mark.choice)pick.setAttribute("aria-label",pick.textContent+" (your answer)");
      }
      options.append(pick);
+     if(mark&&q.optionReasons?.[o.label])options.append(n("small",q.optionReasons[o.label],"guest-option-reason"));
     }
     const actions=n("div",null,"actions guest-mcq-nav");
     const prev=button("← Previous",()=>{s.index--;draw("stem")});
@@ -5795,8 +5811,10 @@ window.guestStudy=(()=>{
      const detail=n("section",null,"ambmc-feedback");
      feedback=n("h3",mark.correct?"Correct":"Incorrect");feedback.tabIndex=-1;
      const key=q.options.find(o=>o.label===q.answer);
-     detail.append(feedback,n("p","Reported answer: "+q.answer+". "+key.text),n("p",q.explanation),
-      n("p","Study material from a student recall bank, not clinical guidance.","ambmc-feedback-caption"));
+     detail.append(feedback,n("p","Reported answer: "+q.answer+". "+key.text));
+     if(q.lecturePage)detail.append(n("h4","Why this is the best answer"));
+     detail.append(n("p",q.explanation),n("p","For exam study, not clinical guidance.","ambmc-feedback-caption"));
+     if(q.lecturePage)detail.append(n("p","Compiled lecture slides · PDF p. "+q.lecturePage,"ambmc-feedback-caption"));
      card.append(detail);
     }
     card.append(actions);working.replaceChildren(card);
