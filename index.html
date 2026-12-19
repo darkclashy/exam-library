@@ -263,6 +263,17 @@ body.study-full{
  .study-full #student-menu[open],.study-highlighter[open]>.study-highlight-menu{animation:none}
 }
 
+
+/* Desktop docks float above MCQ reading instead of consuming a reserved row. */
+@media(min-width:741px){
+ .study-full main>.top{transition:transform .18s ease,opacity .14s ease,background-color .24s ease,border-color .24s ease}
+ .study-full.mobile-mcq-toolbar-hidden main>.top{transform:translateY(calc(-100% - 24px));opacity:0;pointer-events:none}
+ .study-full.mobile-mcq-toolbar-hidden #sync-status{display:none}
+}
+@media(min-width:741px) and (prefers-reduced-motion:reduce){
+ .study-full main>.top{transition:none}
+}
+
 .ambmc{width:min(100%,1080px);min-width:0;margin:auto;padding:clamp(14px,3vw,35px);display:grid;gap:16px;color:var(--ink);box-sizing:border-box}
 .ambmc-head h1{font-size:clamp(28px,5vw,48px);letter-spacing:-.048em;margin:3px 0 7px;line-height:1.06}
 .ambmc-head p,.ambmc-card p,.ambmc-note{line-height:1.55}
@@ -3013,7 +3024,7 @@ window.mcqBookmarks=(()=>{
  }
  function index(items,aliases={}){
   const records=items.filter(q=>idOK(q.id)).map(q=>({
-   id:q.id,stem:q.stem||"Question text unavailable",topic:q.topic||"",
+   id:q.id,stem:q.stem||"Question text unavailable",topic:q.topic||"",archiveOnly:q.archiveOnly===true,
    text:normalize([q.stem,...(q.options||[]).map(o=>typeof o==="string"?o:o?.text)].join(" "))
   }));
   const byId=new Map(records.map(q=>[q.id,q]));
@@ -3059,7 +3070,7 @@ window.mcqBookmarks=(()=>{
   function find(catalogue,query,bookmarked){
    const terms=keywords(query), saved=bookmarked?selected():null;
    if(!bookmarked&&!terms.length)return [];
-   return catalogue.records.filter(q=>(!saved||saved[q.id])&&terms.every(t=>q.text.includes(t))).map(q=>({...q,priority:saved?.[q.id]}))
+   return catalogue.records.filter(q=>(saved?saved[q.id]:!q.archiveOnly)&&terms.every(t=>q.text.includes(t))).map(q=>({...q,priority:saved?.[q.id]}))
   }
   function mount(root,catalogue,{open,initial={},onChange=()=>{}}){
    let bookmarked=Boolean(initial.bookmarked),query=String(initial.query||"").slice(0,240);
@@ -6286,7 +6297,6 @@ function readModule(mode){
 }
 let activeViewer=null;
 // One scroll sensor works in the shell and the sandboxed IMD MCQ document.
-const mobileQuestionQuery="(max-width:740px)";
 let mobileQuestionRoute=false;
 function watchQuestionScroll(root, scroller, selector, mediaQuery, setCollapsed){
  const phone=mediaQuery?window.matchMedia?.(mediaQuery):null;
@@ -6371,7 +6381,7 @@ function syncStudyInsets(){
  if(!document.body.classList.contains("study-full"))return;
  const header=document.querySelector("main > .top"),view=$("#view"),rect=header?.getBoundingClientRect();
  // Keep the last visible top inset while the mobile bar is hidden. Scroll position stays put.
- const top=rect?.height?Math.min(240,Math.ceil(rect.bottom)+9):studyInsets.top;
+ const top=rect?.height&&!document.body.classList.contains("mobile-mcq-toolbar-hidden")?Math.min(240,Math.ceil(rect.bottom)+9):studyInsets.top;
  const left=Math.max(0,Math.min(100,parseInt(getComputedStyle(view).getPropertyValue("--study-content-left"),10)||0));
  if(top===studyInsets.top&&left===studyInsets.left)return;
  studyInsets={top,left};
@@ -6382,11 +6392,11 @@ if(typeof ResizeObserver==="function"&&document.querySelector("main > .top"))
  new ResizeObserver(syncStudyInsets).observe(document.querySelector("main > .top"));
 addEventListener("resize",syncStudyInsets,{passive:true});
 function mobileToolbar(collapsed){
- const allow=collapsed&&mobileQuestionRoute&&window.matchMedia?.(mobileQuestionQuery).matches;
+ const allow=collapsed&&mobileQuestionRoute;
  document.body.classList.toggle("mobile-mcq-toolbar-hidden",Boolean(allow));
 }
 const mobileLocalScroll=watchQuestionScroll(document,()=>mobileQuestionRoute?$("#view .ambmc-pane"):null,
- "#view .ambmc-question-card,#view .guest-study-card",mobileQuestionQuery,mobileToolbar);
+ "#view .ambmc-question-card,#view .guest-study-card",null,mobileToolbar);
 if(mobileLocalScroll){
  mobileLocalScroll.bindInput();
  document.addEventListener("scroll",e=>{
