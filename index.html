@@ -274,6 +274,14 @@ body.study-full{
  .study-full main>.top{transition:none}
 }
 
+
+/* Compact windows and touch-first tablets use the Menu during a question. */
+@media (max-width:1180px), (any-pointer:coarse){
+ .study-full.study-mcq-reading .study-view.study-with-tools{--study-content-left:0px}
+ .study-full.study-mcq-reading .study-view .study-tools-rail{display:none}
+ .study-full.mobile-mcq-toolbar-hidden main>.top{visibility:hidden;pointer-events:none}
+}
+
 .ambmc{width:min(100%,1080px);min-width:0;margin:auto;padding:clamp(14px,3vw,35px);display:grid;gap:16px;color:var(--ink);box-sizing:border-box}
 .ambmc-head h1{font-size:clamp(28px,5vw,48px);letter-spacing:-.048em;margin:3px 0 7px;line-height:1.06}
 .ambmc-head p,.ambmc-card p,.ambmc-note{line-height:1.55}
@@ -6298,12 +6306,17 @@ function readModule(mode){
 let activeViewer=null;
 // One scroll sensor works in the shell and the sandboxed IMD MCQ document.
 let mobileQuestionRoute=false;
-function watchQuestionScroll(root, scroller, selector, mediaQuery, setCollapsed){
+const compactQuestionQuery="(max-width:1180px), (any-pointer:coarse)";
+const compactQuestionMode=window.matchMedia?.(compactQuestionQuery);
+function watchQuestionScroll(root, scroller, selector, mediaQuery, setCollapsed, {compact,onQuestion}={}){
  const phone=mediaQuery?window.matchMedia?.(mediaQuery):null;
  if(mediaQuery&&!phone)return;
- let hidden=false,lastY=0,lastHeight=0,distance=0,touch=null;
+ let hidden=false,lastY=0,lastHeight=0,distance=0,touch=null,wasQuestion=false;
  const active=()=>!phone||phone.matches;
  const questionVisible=()=>Array.from(root.querySelectorAll(selector)).some(node=>node.getClientRects().length>0);
+ const questionState=present=>{
+  if(wasQuestion!==present){wasQuestion=present;onQuestion?.(present);}
+ };
  const change=next=>{
   if(next===hidden)return;
   hidden=next;distance=0;setCollapsed(next);
@@ -6313,13 +6326,20 @@ function watchQuestionScroll(root, scroller, selector, mediaQuery, setCollapsed)
  };
  const read=()=>{
   const pane=scroller();
-  if(!active()||!pane){reset();return;}
+  if(!active()||!pane){questionState(false);reset();return;}
   const height=pane.clientHeight;
   // Ignore positions outside the real scroll range (including Safari bounce).
   const y=Math.max(0,Math.min(pane.scrollTop,pane.scrollHeight-height));
   const dy=y-lastY;
   const resized=lastHeight!==0&&lastHeight!==height;
   lastY=y;lastHeight=height;
+  if(compact?.matches){
+   const present=questionVisible();
+   questionState(present);
+   // A reverse swipe does not bring controls back until the reading pane reaches its top.
+   change(present&&y>4);
+   return;
+  }
   // A short question can be clamped all the way to zero when the bar hides.
   // This is layout, not an upward swipe. Rebase before testing for the top.
   if(resized){distance=0;return;}
@@ -6341,6 +6361,7 @@ function watchQuestionScroll(root, scroller, selector, mediaQuery, setCollapsed)
  };
  const touchMove=e=>{
   if(!touch)return;
+  if(compact?.matches){read();return;}
   if(e.touches.length!==1||touch.pane!==scroller()){touch=null;return;}
   const p=e.touches[0],d=touch.y-p.screenY;
   touch.dx+=p.screenX-touch.x;touch.x=p.screenX;touch.y=p.screenY;
@@ -6356,6 +6377,7 @@ function watchQuestionScroll(root, scroller, selector, mediaQuery, setCollapsed)
   if(e.ctrlKey||Math.abs(e.deltaY)<=Math.abs(e.deltaX))return;
   const pane=targetPane(e.target);
   if(!pane)return;
+  if(compact?.matches){read();return;}
   if(hidden&&e.deltaY<0&&pane.scrollTop<=6)change(false);
   // Mouse/trackpad input can arrive while the scroller is already at the bottom.
   // Reveal the room behind the bar even if that gesture can't move the content further.
@@ -6368,10 +6390,16 @@ function watchQuestionScroll(root, scroller, selector, mediaQuery, setCollapsed)
   for(const event of ["touchend","touchcancel"])root.addEventListener(event,()=>{touch=null},capture);
   root.addEventListener("wheel",wheel,capture);
  };
- const check=()=>{if(hidden&&!questionVisible())reset()};
+ const check=()=>{
+  const present=Boolean(scroller())&&questionVisible();
+  questionState(present);
+  if(!present){if(hidden)reset();return;}
+  if(compact?.matches)read();
+ };
+ compact?.addEventListener?.("change",()=>{reset();check();});
  phone?.addEventListener?.("change",reset);
  if(typeof MutationObserver==="function")new MutationObserver(check).observe(root,{childList:true,subtree:true,attributes:true,attributeFilter:["class","hidden"]});
- return {read,reset,bindInput,touchStart,touchMove,wheel};
+ return {read,reset,check,bindInput,touchStart,touchMove,wheel};
 }
 let studyInsets={top:66,left:0};
 function sendStudyInsets(viewer=activeViewer){
@@ -6391,18 +6419,25 @@ function syncStudyInsets(){
 if(typeof ResizeObserver==="function"&&document.querySelector("main > .top"))
  new ResizeObserver(syncStudyInsets).observe(document.querySelector("main > .top"));
 addEventListener("resize",syncStudyInsets,{passive:true});
+function mcqReadingState(present){
+ const cls=document.body.classList, next=Boolean(mobileQuestionRoute&&present);
+ if(cls.contains("study-mcq-reading")===next)return;
+ cls.toggle("study-mcq-reading",next);
+ syncStudyInsets();
+}
+compactQuestionMode?.addEventListener?.("change",syncStudyInsets);
 function mobileToolbar(collapsed){
  const allow=collapsed&&mobileQuestionRoute;
  document.body.classList.toggle("mobile-mcq-toolbar-hidden",Boolean(allow));
 }
 const mobileLocalScroll=watchQuestionScroll(document,()=>mobileQuestionRoute?$("#view .ambmc-pane"):null,
- "#view .ambmc-question-card,#view .guest-study-card",null,mobileToolbar);
+ "#view .ambmc-question-card,#view .guest-study-card",null,mobileToolbar,{compact:compactQuestionMode,onQuestion:mcqReadingState});
 if(mobileLocalScroll){
  mobileLocalScroll.bindInput();
  document.addEventListener("scroll",e=>{
   if(e.target===document.querySelector("#view .ambmc-pane"))mobileLocalScroll.read();
  },{capture:true,passive:true});
- document.addEventListener("keydown",e=>{if(e.key==="Tab")mobileLocalScroll.reset()});
+ document.addEventListener("keydown",e=>{if(e.key==="Tab"&&!compactQuestionMode?.matches)mobileLocalScroll.reset()});
  document.querySelector("main > .top")?.addEventListener("focusin",()=>mobileLocalScroll.reset());
 }
 
@@ -6514,12 +6549,17 @@ function viewModule(slot,mode,growthTarget=null){
    const ankiSeed=ankiCards?'window.imdAnkiCards='+JSON.stringify(ankiCards).replace(/</g,"\\u003c")+';':'';
    const bookmarkSeed=mode==="mcq"?'window.imdBookmarkSkin='+JSON.stringify(String(window.studyRewards?.bookmarkStyle?.()||"classic")).replace(/</g,"\\u003c")+';':'';
    const guestSeed=!owner?'window.studyGuestOsce=()=>parent.postMessage({type:"study-guest-osce-quiz",channel:'+JSON.stringify(channel)+'},"*");':'';
-   const scrollSeed=mode==="mcq"?`const mobileScroll=(${watchQuestionScroll.toString()})(document,()=>document.getElementById("view-mcq")||document.scrollingElement,"[data-imd-question-stem]",null,collapsed=>parent.postMessage({type:"study-mobile-toolbar",channel:${JSON.stringify(channel)},collapsed},"*"));
-   if(mobileScroll){mobileScroll.bindInput();document.addEventListener("scroll",e=>{if(e.target===document.getElementById("view-mcq")||e.target===document)mobileScroll.read()},{capture:true,passive:true});document.addEventListener("keydown",e=>{if(e.key==="Tab")mobileScroll.reset()})}`:'';
+   const scrollSeed=mode==="mcq"?`const imdCompact=window.matchMedia?.(${JSON.stringify(compactQuestionQuery)});
+   const toolbarChannel=${JSON.stringify(channel)};
+   const mobileScroll=(${watchQuestionScroll.toString()})(document,()=>document.getElementById("view-mcq")||document.scrollingElement,"[data-imd-question-stem]",null,collapsed=>{
+    document.documentElement.classList.toggle("imd-mcq-bars-hidden",collapsed);
+    parent.postMessage({type:"study-mobile-toolbar",channel:toolbarChannel,collapsed},"*");
+   },{compact:imdCompact,onQuestion:active=>parent.postMessage({type:"study-mcq-reading",channel:toolbarChannel,active},"*")});
+   if(mobileScroll){mobileScroll.bindInput();document.addEventListener("scroll",e=>{if(e.target===document.getElementById("view-mcq")||e.target===document)mobileScroll.read()},{capture:true,passive:true});document.addEventListener("DOMContentLoaded",mobileScroll.check,{once:true});document.addEventListener("keydown",e=>{if(e.key==="Tab"&&!imdCompact?.matches)mobileScroll.reset()})}`:'';
    const growthSeed=mode==="mcq"&&typeof createStudyClock==="function"?
     'window.studyGrowthTarget='+JSON.stringify(growthTarget).replace(/</g,"\\u003c")+';window.studyGrowthClock=('+createStudyClock.toString()+')(row=>parent.postMessage({type:"study-growth-time",channel:'+JSON.stringify(channel)+',row},"*"));':'';
    const cursorSeed=typeof applyStudyCursorArt==="function"?'window.applyStudyCursorArt=('+applyStudyCursorArt.toString()+');':'';
-   const frameInsets=`<style>:root{--study-frame-top:${studyInsets.top}px;--study-frame-left:${studyInsets.left}px}#view-mcq,#view-home,#view-quiz{padding-block-start:var(--study-frame-top);padding-inline-start:var(--study-frame-left);scroll-padding-block-start:var(--study-frame-top)}</style>`;
+   const frameInsets=`<style>:root{--study-frame-top:${studyInsets.top}px;--study-frame-left:${studyInsets.left}px}#view-mcq,#view-home,#view-quiz{padding-block-start:var(--study-frame-top);padding-inline-start:var(--study-frame-left);scroll-padding-block-start:var(--study-frame-top)}html.imd-mcq-bars-hidden .imd-portal-top{visibility:hidden;pointer-events:none}@media ${compactQuestionQuery}{.imd-portal-top{position:static!important}}</style>`;
    const prefix=policy+frameInsets+'<script>('+bridge.toString()+')('+seed+','+JSON.stringify(channel)+');'+ankiSeed+bookmarkSeed+guestSeed+scrollSeed+growthSeed+cursorSeed+'</'+'script><style>body{overscroll-behavior:contain} html{scrollbar-width:thin}</style>'+(window.studyTheme?.frameMarkup(channel,mode)||'')+'<style>'+(window.studyRewardFrameCSS||'')+'</style>';
    frame.addEventListener("load",()=>{
     status.remove();window.studyTheme?.syncFrame(frame);window.studyRewards?.syncFrame(frame);if(activeViewer?.frame===frame)sendStudyInsets(activeViewer);
@@ -6544,6 +6584,7 @@ addEventListener("message",e=>{
   return;
  }
  if(x?.type==="study-mobile-toolbar"&&x.channel===v.channel&&v.mode==="mcq"&&typeof x.collapsed==="boolean")return mobileToolbar(x.collapsed);
+ if(x?.type==="study-mcq-reading"&&x.channel===v.channel&&v.mode==="mcq"&&typeof x.active==="boolean")return mcqReadingState(x.active);
  if(x?.type==="study-social-activity"&&x.channel===v.channel&&v.account===accounts.identity())return window.studySocial?.noteActivity?.();
  if(x?.type==="imd-source-page")return openPdf(x.page);
  if(x?.type==="study-growth-time"&&x.channel===v.channel&&v.mode==="mcq"&&v.account===accounts.identity())
@@ -6593,7 +6634,7 @@ function parseRoute(){
 function draw(){
  window.studyNavMotion?.capture();
  window.studyGrowth?.reset();
- mobileQuestionRoute=false;mobileLocalScroll?.reset();mobileToolbar(false);
+ mobileQuestionRoute=false;mobileLocalScroll?.reset();mobileToolbar(false);mcqReadingState(false);
  window.studyAskAI?.hide();
  window.questionHighlighter?.reset();
  const confirmation=$("#imd-confirm");if(confirmation?.open)confirmation.close("cancel");
