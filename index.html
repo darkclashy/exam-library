@@ -1383,6 +1383,23 @@ body[data-library-access="checking"] :is(#pomodoro-compact,#pomodoro-break){disp
 .admin-username-history time{margin:0;font-size:.85rem}
 @media(max-width:460px){.admin-controls label{flex-basis:8rem}.admin-accounts-table :is(th,td){padding:.23rem}.admin-accounts-table button{padding:.32rem;font-size:.85rem}.admin-presence{font-size:.75rem}}
 
+.admin-profile-hero{
+ position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:end;justify-content:space-between;
+ gap:clamp(8px,2vw,20px);min-height:145px;padding:clamp(12px,2.4vw,23px);
+ border:1px solid var(--line);border-radius:15px;background-color:#254c43;color:#fff;
+}
+.admin-profile-hero::after{background:linear-gradient(7deg,#102125ef 4%,#10212586 64%,#10212532)}
+.admin-profile-hero:has(.profile-background-image) .profile-background-image{object-position:center}
+.admin-profile-hero h2{font-size:clamp(1.12rem,3vw,1.55rem);color:inherit}
+.admin-profile-role{display:block;margin-top:.16rem;color:#e1eeea;font-size:.82rem}
+.admin-profile-close{align-self:start;flex:none}
+@media(max-width:460px){
+ .admin-profile-hero{min-height:125px}
+ .admin-profile-hero .profile-who{gap:8px}
+ .admin-profile-hero .profile-avatar{width:44px;height:44px;font-size:1rem}
+ .admin-profile-close{padding:.4rem .55rem}
+}
+
 .study-full .study-content.growth-pane{overflow:auto;overscroll-behavior:contain;background:var(--paper)}
 .growth-wrap{width:min(1200px,100%);margin:auto;padding:clamp(14px,3vw,34px)}
 .growth-hero{border:1px solid var(--line);border-radius:20px;background:var(--white);padding:clamp(16px,3vw,31px);box-shadow:0 5px 16px rgb(0 0 0/.045)}
@@ -7021,6 +7038,37 @@ window.studyAdminDashboard=(()=>{
   section.append(list.children.length?list:make("p","admin-muted","No username changes recorded yet."));
   return section
  }
+ const imageURL=value=>typeof value==="string"&&value.length<=726026&&/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+={0,2}$/.test(value)?value:null;
+ function addImage(value,className,box){
+  const url=imageURL(value);if(!url)return;
+  const img=make("img",className);img.alt="";img.decoding="async";img.src=url;
+  img.addEventListener("error",()=>img.remove());box.append(img);
+ }
+ function studentHero(username,close){
+  const hero=make("header","profile-hero admin-profile-hero"),who=make("div","profile-who");
+  const avatar=make("span","profile-avatar",username.slice(0,2).toUpperCase());
+  avatar.setAttribute("aria-hidden","true");
+  const info=make("div","profile-info"),line=make("div","profile-name-line");
+  const title=make("h2",null,"@"+username);title.id="admin-student-title";title.tabIndex=-1;
+  const role=make("span","admin-profile-role","Exam Library student");
+  line.append(title);info.append(line,role);who.append(avatar,info);
+  close.classList.add("admin-profile-close");hero.append(who,close);
+  function apply(style){
+   if(!style||typeof style!=="object")return;
+   if(typeof style.background==="string"&&/^[a-z][a-z0-9-]{0,45}$/.test(style.background))
+    hero.dataset.profileBackground=style.background;
+   addImage(style.banner,"profile-background-image",hero);
+   addImage(style.avatar,"profile-avatar-image",avatar);
+   if(typeof style.badge?.name==="string"&&typeof style.badge?.icon==="string"){
+    const badge=make("span","profile-badge",style.badge.icon);
+    badge.setAttribute("role","img");badge.setAttribute("aria-label",style.badge.name+" badge");
+    if(style.badge.art==="sukilleite-cat")badge.dataset.badgeArt=style.badge.art;
+    line.append(badge);
+   }
+   if(style.admin===true)role.textContent="Shop admin";
+  }
+  return {hero,title,apply};
+ }
  async function request(account,pathname,body){
   if(account!==identity())throw Error("Your session changed.");
   const options={credentials:"same-origin",cache:"no-store"};
@@ -7058,14 +7106,14 @@ window.studyAdminDashboard=(()=>{
    if(!live()||!person(username))return;
    const stamp=++detailId;drillFrom=trigger;
    if(!detail)detail=createDetail();
-   const top=make("div","dialog-top"),title=make("h2",null,"@"+username);title.id="admin-student-title";title.tabIndex=-1;
-   const close=button("Close",()=>detail.close());top.append(title,close);
+   const {hero:top,title,apply}=studentHero(username,button("Close",()=>detail.close()));
    const state=make("p","admin-muted","Loading account totals…");state.setAttribute("role","status");
    detail.replaceChildren(top,state);if(!detail.open)detail.showModal();title.focus({preventScroll:true});
    try{
     const result=await request(account,"/student",{account,username});
     if(!live()||stamp!==detailId||!detail.open)return;
     if(result.username!==username||!result.stats||typeof result.stats!=="object")throw Error("Account totals could not be verified.");
+    apply(result.appearance);
     const grid=make("dl","admin-stat-grid");
     for(const [key,label] of cards){const card=make("div","admin-stat");card.append(make("dt",null,label),make("dd",null,tally(result.stats[key])));grid.append(card)}
     detail.replaceChildren(top,grid,usernameHistory(result.usernameChanges,"Username history"));
