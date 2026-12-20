@@ -1415,15 +1415,17 @@ html[data-theme=dark] .growth-blocks [aria-current=page]{color:var(--ink)}
 .study-full footer.growth-foot{display:block;margin:0;padding:.25rem 0}
 @media(max-width:700px){.growth-pair{grid-template-columns:minmax(0,1fr)}}
 
-/* Keep the video outside the study iframe and the question's scrolling region. */
-body.study-full.study-brainrot-active{
- --brain-gap:clamp(8px,1.4vw,22px);
- --brain-width:clamp(320px,34vw,628px);
- --brain-height:clamp(255px,37dvh,345px);
+/* Dock beside the study viewport; the videos never enter the question's iframe. */
+body.study-full{
+ --brain-gap:clamp(8px,1.35vw,22px);
+ --brain-width:clamp(300px,36vw,600px);
+ --brain-mobile-height:clamp(258px,46dvh,480px);
+}
+.study-full main>.study-view{
+ transition:inset-inline-end .23s cubic-bezier(.2,.7,.2,1),inset-block-end .23s cubic-bezier(.2,.7,.2,1);
 }
 .study-full.study-brainrot-active main>.study-view{
- inset-inline-end:calc(var(--brain-width) + var(--brain-gap));
- width:auto;
+ inset-inline-end:calc(var(--brain-width) + var(--brain-gap));width:auto;
 }
 .study-full.study-brainrot-active .study-view.study-with-tools{--study-content-left:60px}
 .study-full.study-brainrot-active .study-view .study-tools-rail{width:49px}
@@ -1436,46 +1438,83 @@ body.study-full.study-brainrot-active{
 #guest-brainrot[hidden]{display:none!important}
 #guest-brainrot{font-size:.75rem;padding:.35rem .55rem;white-space:nowrap}
 .brainrot-panel{
- position:absolute;z-index:6;inset-inline-end:var(--brain-gap);
- top:calc(var(--study-content-top) + 16px);bottom:auto;
- box-sizing:border-box;width:calc(var(--brain-width) - var(--brain-gap));
+ position:absolute;z-index:10;inset-inline-end:var(--brain-gap);
+ inset-block-start:calc(var(--study-content-top) + 12px);max-block-size:calc(100% - var(--study-content-top) - 24px);
+ box-sizing:border-box;inline-size:var(--brain-width);
  border:1px solid var(--line);border-radius:var(--study-dock-radius);
  background:var(--theme-header,var(--white));box-shadow:var(--study-dock-shadow);
- padding:8px;display:grid;gap:6px;min-width:0;
+ padding:8px;display:flex;flex-direction:column;gap:7px;min-inline-size:0;
+ animation:brainrot-arrive .23s cubic-bezier(.2,.7,.2,1) both;
 }
-.study-full.mobile-mcq-toolbar-hidden .brainrot-panel{top:8px}
-.brainrot-heading,.brainrot-help{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.brainrot-heading h2{margin:0;font-size:1rem}
-.brainrot-heading button{padding:5px 10px;font-size:.82rem}
-.brainrot-help{font-size:.76rem;line-height:1.25;color:var(--muted)}
-.brainrot-help a{color:var(--ink);text-align:end;flex:none}
+.study-full.mobile-mcq-toolbar-hidden .brainrot-panel{inset-block-start:8px;max-block-size:calc(100% - 20px)}
+.brainrot-heading,.brainrot-tile-heading,.brainrot-help,.brainrot-controls{
+ display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;
+}
+.brainrot-heading h2,.brainrot-tile-heading h3{margin:0;font-size:.92rem;line-height:1.3}
+.brainrot-panel .button,.brainrot-chooser .button{padding:5px 8px;font-size:.79rem;min-height:32px}
+.brainrot-stack{
+ display:flex;flex-direction:column;align-items:flex-end;gap:8px;overflow:auto;overscroll-behavior:contain;min-height:0;reading-flow:flex-visual;
+}
+.brainrot-tile{
+ flex:none;box-sizing:border-box;min-inline-size:0;inline-size:min(100%,var(--brain-tile-width));
+ border:1px solid var(--line);border-radius:12px;background:var(--white);
+ padding:6px;display:grid;gap:5px;
+}
 .brainrot-player{
- width:100%;min-width:200px;min-height:200px;aspect-ratio:16/9;height:auto;
- border:0;display:block;border-radius:9px;background:#111;
+ width:100%;height:var(--brain-tile-height);min-height:200px;
+ border:0;display:block;border-radius:8px;background:#111;
 }
+.brainrot-footer{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:6px}
+.brainrot-help{font-size:.71rem;line-height:1.25;color:var(--muted)}
+.brainrot-help a{color:var(--ink);text-align:end;flex:none}
+.brainrot-resize{
+ appearance:none;touch-action:none;user-select:none;cursor:nesw-resize;font:inherit;font-size:1.1rem;line-height:1;
+ width:29px;height:29px;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:6px;
+}
+.brainrot-resize:focus-visible{outline:2px solid var(--green);outline-offset:1px}
+body.brainrot-resizing .study-view{transition:none!important}
+body.brainrot-resizing iframe{pointer-events:none!important}
+.brainrot-chooser{width:min(390px,calc(100% - 22px));color:var(--ink);background:var(--white)}
+.brainrot-chooser[open]{animation:brainrot-arrive .2s ease-out both}
+.brainrot-choices{display:grid;gap:7px}
+.brainrot-choices .button{min-height:41px}
+.brainrot-choices [aria-pressed=true]{border-color:var(--green);box-shadow:inset 0 0 0 1px var(--green)}
+.brainrot-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@keyframes brainrot-arrive{from{transform:translateY(7px);opacity:0}to{transform:none;opacity:1}}
 @media(max-width:840px),(hover:none) and (pointer:coarse) and (max-width:930px){
  .study-full.study-brainrot-active .study-view.study-with-tools{--study-content-left:0px}
  .study-full.study-brainrot-active main>.study-view{
-  inset-inline-end:0;inset-block-end:var(--brain-height);height:auto;
+  inset-inline-end:0;inset-block-end:var(--brain-mobile-height);height:auto;
  }
  .study-full.study-brainrot-active .study-view .study-tools-rail{display:none}
  .study-full .brainrot-panel,.study-full.mobile-mcq-toolbar-hidden .brainrot-panel{
-  top:auto;bottom:max(4px,env(safe-area-inset-bottom));inset-inline:var(--brain-gap);
-  width:auto;height:calc(var(--brain-height) - max(4px,env(safe-area-inset-bottom)));
-  grid-template-rows:auto minmax(200px,1fr) auto;padding:5px;gap:4px;
+  inset-block-start:auto;inset-block-end:max(5px,env(safe-area-inset-bottom));inset-inline:var(--brain-gap);
+  inline-size:auto;max-block-size:calc(var(--brain-mobile-height) - max(5px,env(safe-area-inset-bottom)));
+  padding:5px;gap:4px;
  }
- .brainrot-player{aspect-ratio:auto;height:100%}
+ .brainrot-resize{width:34px;height:34px}
 }
-@media(max-width:840px) and (max-height:500px) and (orientation:landscape){
- body.study-full.study-brainrot-active{--brain-width:clamp(245px,40vw,360px)}
+@media(max-width:840px) and (max-height:490px) and (orientation:landscape){
  .study-full.study-brainrot-active main>.study-view{inset-inline-end:calc(var(--brain-width) + var(--brain-gap));inset-block-end:0}
  .study-full .brainrot-panel,.study-full.mobile-mcq-toolbar-hidden .brainrot-panel{
-  top:auto;bottom:4px;inset-inline-start:auto;inset-inline-end:var(--brain-gap);
-  width:calc(var(--brain-width) - var(--brain-gap));height:auto;grid-template-rows:auto 200px auto;
+  inset-block-start:calc(var(--study-content-top) + 6px);inset-inline-start:auto;inset-inline-end:var(--brain-gap);
+  inline-size:min(var(--brain-width),50vw);max-block-size:calc(100% - var(--study-content-top) - 12px);
  }
 }
-
-.brainrot-controls{display:flex;align-items:center;gap:5px}
+body.study-full.brainrot-full .brainrot-panel{
+ position:fixed;z-index:60;inset:0;inline-size:100%;max-block-size:none;block-size:100dvh;border-radius:0;
+ padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));
+}
+.brainrot-full .brainrot-stack{flex:1;align-items:center}
+.brainrot-full .brainrot-tile{inline-size:min(100%,1200px)}
+.brainrot-full .brainrot-player{height:max(200px,calc(100dvh - 135px))}
+.brainrot-full [data-mode=both] .brainrot-player{height:max(200px,calc(50dvh - 94px))}
+.brainrot-full .brainrot-resize{display:none}
+.brainrot-full .brainrot-footer{grid-template-columns:1fr}
+@media(prefers-reduced-motion:reduce){
+ .study-full main>.study-view{transition:none}
+ .brainrot-panel,.brainrot-chooser[open]{animation:none}
+}
 
 /* Original voxel artwork. UI-only theme: never filter the clinical media. */
 #global-minecraft{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:36px;white-space:nowrap}
@@ -7591,10 +7630,10 @@ window.studyNavMotion=(()=>{
 </script>
 <script>"use strict";
 window.studyBrainrot=(()=>{
- const video="vTfD20dbxho";
- const watch="https://www.youtube.com/watch?v="+video;
- let scope=null, panel=null, lastLauncher=null, onLayout=null, activePlayer=null, apiPromise=null;
- const launchers=new Set();
+ const videos={minecraft:{title:"Minecraft",id:"85z7jqGAGcc"},subway:{title:"Subway Surfers",id:"vTfD20dbxho"}};
+ const sizes={},launchers=new Set(),cards=new Map();
+ let scope=null,panel=null,stack=null,chooser=null,mode="",lastLauncher=null,onLayout=null,apiPromise=null,full=false,order=["minecraft","subway"],drag=null;
+ let options={},display=null,announcement=null;
  function el(tag,cls,text){
   const node=document.createElement(tag);
   if(cls)node.className=cls;
@@ -7604,27 +7643,70 @@ window.studyBrainrot=(()=>{
  function button(text,cls="button secondary"){
   const node=el("button",cls,text);node.type="button";return node;
  }
+ const box=()=>({w:document.documentElement.clientWidth||innerWidth,h:window.visualViewport?.height||innerHeight});
+ const compact=()=>matchMedia("(max-width:840px), (hover:none) and (pointer:coarse) and (max-width:930px)").matches;
+ const shortLandscape=()=>matchMedia("(max-width:840px) and (max-height:490px) and (orientation:landscape)").matches;
+ const activeKeys=()=>mode==="both"?order:mode?[mode]:[];
+ const bound=(n,lo,hi)=>Math.round(Math.max(lo,Math.min(n,hi)));
+ function size(key){
+  const {w,h}=box(),mobile=compact();
+  const maxW=shortLandscape()?Math.max(218,Math.min(w*.50-20,w-250)):mobile?Math.max(218,w-24):Math.max(280,w-310);
+  const width=bound(sizes[key]?.w??(mobile?w-30:Math.min(530,w*.34)),Math.min(246,maxW),maxW);
+  const normal=mode==="both"?Math.min(h*.30,width*.5625):width*.5625;
+  const height=bound(sizes[key]?.h??normal,200,Math.max(200,h-112));
+  return {width,height};
+ }
+ function layout(){
+  if(panel){
+   const live=activeKeys(), widths=live.map(key=>{
+    const dims=size(key),card=cards.get(key);
+    card.el.style.setProperty("--brain-tile-width",dims.width+"px");
+    card.el.style.setProperty("--brain-tile-height",dims.height+"px");
+    card.el.style.order=String(live.indexOf(key));
+    const index=live.indexOf(key),name=videos[key].title;
+    card.move.hidden=live.length<2;
+    card.move.textContent=index?"↑ Move up":"↓ Move down";
+    card.move.setAttribute("aria-label","Move "+name+(index?" up":" down"));
+    return dims.width;
+   });
+   document.body.style.setProperty("--brain-width",(Math.max(...widths)+20)+"px");
+   panel.dataset.mode=mode;
+  }else document.body.style.removeProperty("--brain-width");
+  onLayout?.();
+ }
  function paint(){
   const enabled=Boolean(panel);
   document.body.classList.toggle("study-brainrot-active",enabled);
   for(const trigger of launchers){
    if(!trigger.isConnected){launchers.delete(trigger);continue}
    trigger.setAttribute("aria-pressed",String(enabled));
-   if(enabled)trigger.setAttribute("aria-controls","study-brainrot-panel");
-   else trigger.removeAttribute("aria-controls");
   }
-  onLayout?.();
+  layout();
+ }
+ function focusLauncher(){
+  const target=[lastLauncher,...launchers,document.getElementById("student-menu-open"),document.getElementById("main")]
+   .find(node=>node?.isConnected&&node.getClientRects().length&&!node.closest("dialog:not([open])"));
+  target?.focus({preventScroll:true});
+ }
+ function finishDrag(){
+  if(!drag)return;
+  if(drag.raf!==null)cancelAnimationFrame(drag.raf);
+  drag=null;
+  document.body.classList.remove("brainrot-resizing");
+ }
+ function dispose(key){
+  const card=cards.get(key);
+  if(!card)return;
+  cards.delete(key);card.cancel();card.el.remove();
  }
  function stop(restoreFocus=false){
+  if(chooser?.open)chooser.close();
   if(!panel)return;
-  const old=activePlayer;activePlayer=null;
-  try{old?.destroy()}catch{}
-  panel.remove();panel=null;paint();
-  if(restoreFocus){
-   const target=[lastLauncher,...launchers,document.getElementById("student-menu-open"),document.getElementById("main")]
-    .find(el=>el?.isConnected&&el.getClientRects().length&&!el.closest("dialog:not([open])"));
-   target?.focus({preventScroll:true});
-  }
+  finishDrag();for(const key of cards.keys())dispose(key);
+  panel.remove();panel=null;stack=null;display=null;announcement=null;
+  full=false;mode="";document.body.classList.remove("brainrot-full");
+  paint();
+  if(restoreFocus)focusLauncher();
   lastLauncher=null;
  }
  function youtubeApi(){
@@ -7644,85 +7726,195 @@ window.studyBrainrot=(()=>{
   }).catch(error=>{apiPromise=null;throw error});
   return apiPromise;
  }
- function player(){
+ function player(video){
   const frame=el("iframe","brainrot-player");
-  const params=new URLSearchParams({enablejsapi:"1",autoplay:"0",mute:"1",playsinline:"1",controls:"1",loop:"1",playlist:video,origin:location.origin,rel:"0"});
-  frame.title="Subway Surfers gameplay on YouTube";
+  const params=new URLSearchParams({enablejsapi:"1",autoplay:"0",mute:"1",playsinline:"1",controls:"1",loop:"1",playlist:video.id,origin:location.origin,rel:"0"});
+  frame.title=video.title+" gameplay on YouTube";
   frame.allow="autoplay; encrypted-media; fullscreen; picture-in-picture";
   frame.allowFullscreen=true;
   frame.referrerPolicy="strict-origin-when-cross-origin";
-  frame.src="https://www.youtube-nocookie.com/embed/"+video+"?"+params;
+  frame.src="https://www.youtube-nocookie.com/embed/"+video.id+"?"+params;
   return frame;
  }
  function connect(frame,tip,sound){
-  let ready=false, timer, startTimer;
-  function fallback(message){
-   if(!frame.isConnected)return;
-   tip.textContent=message;
+  let live=true, ready=false, timer, startTimer, instance=null, target=null;
+  const fallback=text=>{if(live)tip.textContent=text};
+  function setMuted(muted){
+   sound.textContent=muted?"Unmute":"Mute";
+   sound.setAttribute("aria-pressed",String(!muted));
   }
+  sound.addEventListener("click",()=>{
+   if(!target)return;
+   const muted=target.isMuted();
+   if(muted)target.unMute();else target.mute();
+   setMuted(!muted);
+  });
   youtubeApi().then(api=>{
-   if(!frame.isConnected)return;
+   if(!live||!frame.isConnected)return;
    timer=setTimeout(()=>{if(!ready)fallback("Player unavailable? Try Watch on YouTube.")},10000);
-   activePlayer=new api.Player(frame,{events:{
-    onReady:({target})=>{
-     if(!frame.isConnected)return;
-     ready=true;clearTimeout(timer);
-     target.mute();target.setLoop(true);target.playVideo();
+   instance=new api.Player(frame,{events:{
+    onReady:event=>{
+     if(!live)return;
+     target=event.target;ready=true;clearTimeout(timer);
+     target.mute();target.setLoop(true);sound.disabled=false;
+     clearTimeout(startTimer);
      startTimer=setTimeout(()=>fallback("Still loading? Tap Play or use Watch on YouTube."),12000);
-     sound.disabled=false;
-     sound.addEventListener("click",()=>{
-      const muted=target.isMuted();
-      if(muted)target.unMute();else target.mute();
-      sound.textContent=muted?"Mute":"Unmute";
-      sound.setAttribute("aria-pressed",String(muted));
-     });
+     target.playVideo();
     },
     onStateChange:({data})=>{if(data===api.PlayerState.PLAYING){clearTimeout(startTimer);fallback("Use Unmute to turn sound on.")}},
     onAutoplayBlocked:()=>{clearTimeout(startTimer);fallback("Tap Play in the video to start.")},
     onError:()=>{clearTimeout(startTimer);fallback("YouTube couldn’t play here. Use Watch on YouTube.")}
    }});
   }).catch(()=>fallback("Use the video controls or Watch on YouTube."));
+  return ()=>{
+   live=false;clearTimeout(timer);clearTimeout(startTimer);try{instance?.destroy()}catch{}
+  };
  }
- function toggle(trigger){
-  if(!scope)return;
-  if(panel){stop(true);return}
-  const main=document.getElementById("main");
-  if(!main)return;
-  lastLauncher=trigger;
-  const aside=el("aside","brainrot-panel");
-  aside.id="study-brainrot-panel";aside.setAttribute("aria-labelledby","study-brainrot-title");
-  const header=el("div","brainrot-heading"), title=el("h2","","Brainrot");
-  title.id="study-brainrot-title";
-  const close=button("Exit");
-  close.setAttribute("aria-label","Exit Brainrot mode");
-  close.addEventListener("click",()=>stop(true));
+ function setSize(key,w,h){
+  sizes[key]={w,h};
+  const next=size(key);sizes[key]={w:next.width,h:next.height};
+  layout();
+ }
+ function resizeControl(key){
+  const handle=button("◩","brainrot-resize");
+  handle.title="Drag to resize; arrow keys also work";
+  handle.setAttribute("aria-label","Resize "+videos[key].title+" with arrow keys or by dragging");
+  handle.addEventListener("pointerdown",e=>{
+   if(e.button!==0||full)return;
+   e.preventDefault();finishDrag();handle.focus({preventScroll:true});
+   const {width,height}=size(key);
+   drag={key,id:e.pointerId,x:e.clientX,y:e.clientY,w:width,h:height,raf:null};
+   handle.setPointerCapture?.(e.pointerId);
+   document.body.classList.add("brainrot-resizing");
+  });
+  handle.addEventListener("pointermove",e=>{
+   if(!drag||drag.key!==key||drag.id!==e.pointerId)return;
+   const current=drag;
+   current.next=[current.w+current.x-e.clientX,current.h+e.clientY-current.y];
+   if(current.raf!==null)return;
+   current.raf=requestAnimationFrame(()=>{
+    if(drag!==current)return;
+    current.raf=null;setSize(key,...current.next);
+   });
+  });
+  function end(e){if(drag?.id===e.pointerId&&drag.key===key){
+   if(drag.next)setSize(key,...drag.next);finishDrag();
+  }}
+  for(const event of ["pointerup","pointercancel","lostpointercapture"])handle.addEventListener(event,end);
+  handle.addEventListener("keydown",e=>{
+   if(full||!["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].includes(e.key))return;
+   e.preventDefault();const {width,height}=size(key),step=e.shiftKey?40:12;
+   setSize(key,width+(e.key==="ArrowLeft"?step:e.key==="ArrowRight"?-step:0),height+(e.key==="ArrowDown"?step:e.key==="ArrowUp"?-step:0));
+  });
+  return handle;
+ }
+ function makeCard(key){
+  const video=videos[key],card=el("section","brainrot-tile");
+  card.dataset.video=key;card.setAttribute("aria-label",video.title+" video");
+  const title=el("h3","",video.title), header=el("div","brainrot-tile-heading");
   const controls=el("div","brainrot-controls");
-  const sound=button("Unmute");sound.disabled=true;sound.setAttribute("aria-pressed","false");
-  controls.append(sound,close);header.append(title,controls);
-  const row=el("div","brainrot-help");
-  const tip=el("span","","Starts muted.");tip.setAttribute("role","status");
+  const move=button("Move up");move.addEventListener("click",()=>{
+   if(mode!=="both")return;
+   const before=new Map([...cards].map(([id,tile])=>[id,tile.el.getBoundingClientRect().top]));
+   order=[...order].reverse();layout();
+   if(!matchMedia("(prefers-reduced-motion: reduce)").matches){
+    for(const [id,tile] of cards){
+     const shift=before.get(id)-tile.el.getBoundingClientRect().top;
+     if(shift)tile.el.animate?.([{transform:"translateY("+shift+"px)"},{transform:"translateY(0)"}],{duration:210,easing:"ease-out"});
+    }
+   }
+   announcement.textContent=videos[order[0]].title+" is now on top.";
+   move.scrollIntoView?.({block:"nearest",inline:"nearest"});
+  });
+  const sound=button("Unmute");sound.disabled=true;
+  sound.setAttribute("aria-label","Toggle "+video.title+" sound");sound.setAttribute("aria-pressed","false");
+  controls.append(move,sound);header.append(title,controls);
+  const frame=player(video),bottom=el("div","brainrot-footer"),row=el("div","brainrot-help");
+  const tip=el("span","","Starts muted.");
   const external=el("a","","Watch on YouTube");
-  external.href=watch;external.target="_blank";external.rel="noopener noreferrer";
-  row.append(tip,external);
-  const frame=player();
-  aside.append(header,frame,row);
-  main.append(aside);panel=aside;connect(frame,tip,sound);
-  paint();close.focus({preventScroll:true});
+  external.href="https://www.youtube.com/watch?v="+video.id;external.target="_blank";external.rel="noopener noreferrer";
+  external.setAttribute("aria-label","Watch "+video.title+" on YouTube");row.append(tip,external);
+  bottom.append(resizeControl(key),row);
+  card.append(header,frame,bottom);stack.append(card);
+  const cancel=connect(frame,tip,sound);
+  return {el:card,move,cancel};
+ }
+ function setFull(next){
+  full=next;finishDrag();document.body.classList.toggle("brainrot-full",full);
+  display.textContent=full?"Back to split view":"Expand";
+  display.setAttribute("aria-pressed",String(full));layout();
+ }
+ function updateMode(next){
+  if(!scope||!(next==="both"||Object.hasOwn(videos,next)))return;
+  if(!panel){
+   const main=document.getElementById("main");if(!main)return;
+   panel=el("aside","brainrot-panel");panel.id="study-brainrot-panel";panel.setAttribute("aria-labelledby","study-brainrot-title");
+   const header=el("div","brainrot-heading"),title=el("h2","","Brainrot");
+   title.id="study-brainrot-title";
+   display=button("Expand");display.setAttribute("aria-pressed","false");display.addEventListener("click",()=>setFull(!full));
+   const change=button("Change videos");change.addEventListener("click",()=>openChooser(change));
+   const close=button("Exit");close.setAttribute("aria-label","Exit Brainrot mode");close.addEventListener("click",()=>stop(true));
+   const controls=el("div","brainrot-controls");controls.append(change,display,close);header.append(title,controls);
+   stack=el("div","brainrot-stack");
+   announcement=el("span","brainrot-sr");announcement.setAttribute("role","status");
+   panel.append(header,stack,announcement);main.append(panel);
+  }
+  mode=next;const keys=activeKeys();
+  for(const key of cards.keys())if(!keys.includes(key))dispose(key);
+  for(const key of keys)if(!cards.has(key))cards.set(key,makeCard(key));
+  paint();
+  display.focus({preventScroll:true});
+ }
+ function makeChooser(){
+  const node=el("dialog","brainrot-chooser");
+  node.id="study-brainrot-chooser";node.setAttribute("aria-labelledby","brainrot-chooser-title");
+  const top=el("div","brainrot-heading"),title=el("h2","","Brainrot");
+  title.id="brainrot-chooser-title";
+  const close=button("Cancel"),cancel=()=>{
+   node.close();
+   if(display)display.focus({preventScroll:true});else focusLauncher();
+  };
+  close.addEventListener("click",cancel);
+  node.addEventListener("cancel",e=>{e.preventDefault();cancel()});
+  top.append(title,close);
+  const desc=el("p","","Choose what plays beside your questions. Videos start muted.");
+  const choices=el("div","brainrot-choices");
+  for(const [key,label] of [["minecraft","Minecraft"],["subway","Subway Surfers"],["both","Both"]]){
+   const control=button(label);options[key]=control;
+   control.addEventListener("click",()=>{node.close();updateMode(key)});
+   choices.append(control);
+  }
+  node.append(top,desc,choices);document.body.append(node);return node;
+ }
+ function openChooser(trigger){
+  if(!scope)return;
+  if(!chooser)chooser=makeChooser();
+  if(chooser.open)return;
+  lastLauncher=trigger;
+  for(const [key,control] of Object.entries(options))control.setAttribute("aria-pressed",String(key===mode));
+  chooser.showModal();
  }
  function bind(trigger,afterClick){
   launchers.add(trigger);
+  trigger.setAttribute("aria-haspopup","dialog");trigger.setAttribute("aria-controls","study-brainrot-chooser");
   trigger.setAttribute("aria-pressed",String(Boolean(panel)));
-  if(panel)trigger.setAttribute("aria-controls","study-brainrot-panel");
-  trigger.addEventListener("click",()=>{afterClick?.();toggle(trigger)});
+  trigger.addEventListener("click",()=>{afterClick?.();openChooser(trigger)});
   return trigger;
  }
- function workspace(next,layout){
+ function workspace(next,callback){
   if(scope!==next)stop();
-  scope=next;onLayout=layout||null;paint();
+  scope=next;onLayout=callback||null;paint();
  }
- const compact=document.getElementById("guest-brainrot");
- if(compact)bind(compact);
- return Object.freeze({bind,workspace,showGuest(visible){if(compact)compact.hidden=!visible}});
+ const guest=document.getElementById("guest-brainrot");
+ if(guest)bind(guest);
+ window.addEventListener("resize",()=>{if(panel)layout()},{passive:true});
+ window.visualViewport?.addEventListener("resize",()=>{if(panel)layout()},{passive:true});
+ document.addEventListener("keydown",e=>{
+  if(e.key==="Escape"&&panel&&full&&!chooser?.open&&!document.querySelector("dialog[open]")){
+   e.preventDefault();setFull(false);display.focus({preventScroll:true});
+  }
+ });
+ return Object.freeze({bind,workspace,showGuest(visible){if(guest)guest.hidden=!visible}});
 })();
 </script>
 <script>"use strict";
