@@ -1890,14 +1890,36 @@ html[data-theme="minecraft"] :is(.tile-card,.osce-card){border-top-color:#9db95f
   if(epoch!==generation||!/^\/obgyn-source-document\?grant=[A-Za-z0-9_-]{60,220}$/.test(path))throw Error("Could not open the OBGYN PDF.");
   return backend+path;
  }
- window.pagesTransport=Object.freeze({active:true,accept:syncToken,clear,blob,setAuthenticated,openObgynPdf});
+ async function openPdf(path){
+  const u=route(path);
+  if(!u||u.search||u.hash||!u.pathname.endsWith('.pdf'))throw Error('Not a PDF resource.');
+  const epoch=generation;
+  const r=await fetchPortal('/study-api/pdf-source',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({file:u.pathname})});
+  if(!r.ok)throw Error('Could not open this PDF.');
+  const result=await r.json();
+  const prefix='/study-pdf-document?file='+encodeURIComponent(u.pathname)+'&grant=';
+  if(epoch!==generation||typeof result.path!=='string'||!result.path.startsWith(prefix)||!/^[-A-Za-z0-9_]{60,320}$/.test(result.path.slice(prefix.length)))throw Error('Could not open this PDF.');
+  return backend+result.path;
+ }
+ window.pagesTransport=Object.freeze({active:true,accept:syncToken,clear,blob,setAuthenticated,openObgynPdf,openPdf});
  window.fetch=fetchPortal;
 })();
 </script>
-<script>/* Authenticated GitHub Pages media. Native-host rendering never installs this module. */
+<script>/* Authenticated study media and direct PDF links for Apple touch browsers. */
 (function (scope) {
  'use strict';
  const active = () => scope.pagesTransport?.active === true;
+ const directPdf = () => {
+   const {userAgent='',platform='',maxTouchPoints=0}=scope.navigator||{};
+   // Default iPad desktop browsing identifies itself as a Mac. Viewport size
+   // is not an OS signal: split-screen, orientation, and installed mode vary.
+   return /iPad|iPhone|iPod/i.test(userAgent) ||
+     (/Mac/i.test(platform||userAgent) && maxTouchPoints>1);
+ };
+ const pdfPath=path=>typeof path==='string'&&/^\/(?!\/)[a-z0-9./_-]+\.pdf(?:#.*)?$/i.test(path);
+ function directLink(a,url){
+   a.href=url;a.target='_self';a.rel='noopener noreferrer';a.referrerPolicy='no-referrer';
+ }
  const attached = new WeakMap(), watched = new Map();
  let revision = 0, observer, fallbackDialog, sweep = false;
  const fallback = 'This study file could not be opened. Sign in again if your session ended, then retry.';
@@ -1911,6 +1933,11 @@ html[data-theme="minecraft"] :is(.tile-card,.osce-card){border-top-color:#9db95f
  async function resolve(path) {
    const [request, fragment] = split(path);
    const ver = revision;
+   if (directPdf() && pdfPath(path) && scope.pagesTransport.openPdf) {
+     const streamed = await scope.pagesTransport.openPdf(request);
+     if (ver !== revision) throw Error(fallback);
+     return streamed + fragment;
+   }
    if (request === "/obgyn-mcq-original.pdf" && scope.pagesTransport.openObgynPdf) {
      const streamed = await scope.pagesTransport.openObgynPdf();
      if (ver !== revision) throw Error(fallback);
@@ -1920,7 +1947,7 @@ html[data-theme="minecraft"] :is(.tile-card,.osce-card){border-top-color:#9db95f
    if (ver !== revision || typeof url !== 'string' || !url.startsWith('blob:')) throw Error(fallback);
    return url + fragment;
  }
- function fileDialog(message, url, download='') {
+ function fileDialog(message, url, download='',isDirectPdf=false) {
    if (!fallbackDialog) {
      const dlg = document.createElement('dialog');
      dlg.id = 'pages-file-dialog';
@@ -1934,13 +1961,17 @@ html[data-theme="minecraft"] :is(.tile-card,.osce-card){border-top-color:#9db95f
    link.hidden = !url;
    if (url) link.href = url; else link.removeAttribute('href');
    if (download) { link.download = download; link.removeAttribute('target'); link.textContent='Save download'; }
-   else { link.removeAttribute('download'); link.target='_blank'; link.textContent='Open in new tab'; }
+   else {
+     link.removeAttribute('download');
+     if(url&&isDirectPdf){directLink(link,url);link.textContent='Open PDF';}
+     else{link.target='_blank';link.textContent='Open in new tab';}
+   }
    if (!fallbackDialog.open) fallbackDialog.showModal();
  }
  function bindLink(a, path) {
    if (!active()) {
-     a.href=path;
-     if(path.split("#")[0].endsWith(".pdf")&&!attached.has(a)){
+     if(pdfPath(path)&&directPdf())directLink(a,path);else a.href=path;
+     if(pdfPath(path)&&!attached.has(a)){
        attached.set(a,{path});
        a.addEventListener("click",event=>{if(!scope.accounts?.identity()){event.preventDefault();scope.guestStudy?.gate("resource")}});
      }
@@ -1955,9 +1986,10 @@ html[data-theme="minecraft"] :is(.tile-card,.osce-card){border-top-color:#9db95f
      event.preventDefault();
      if (data.opening) return;
      const selected=data.path, generation=revision, download=a.download || '';
-     if(selected.split("#")[0].endsWith(".pdf")&&!scope.accounts?.identity()){scope.guestStudy?.gate("resource");return}
+     const isPdf=pdfPath(selected), direct=isPdf&&directPdf();
+     if(isPdf&&!scope.accounts?.identity()){scope.guestStudy?.gate("resource");return}
      let pending;
-     if (!download) {
+     if (!download&&!direct) {
        try {
          pending=scope.open('about:blank','_blank');
          if(pending){
@@ -1971,7 +2003,7 @@ html[data-theme="minecraft"] :is(.tile-card,.osce-card){border-top-color:#9db95f
      a.setAttribute('aria-busy','true');
      try {
        const url=await resolve(selected);
-       if (!pending || pending.closed || download) fileDialog(download?'The deck is ready to save.':'Your file is ready. Open it with the button below.',url,download);
+       if (!pending || pending.closed || download) fileDialog(download?'The deck is ready to save.':direct?'Open the PDF directly for the full document. Use Back to return to the Exam Library.':'Your file is ready. Open it with the button below.',url,download,direct);
        else pending.location.replace(url);
      } catch {
        if (pending&&!pending.closed) pending.close();
@@ -2028,8 +2060,14 @@ html[data-theme="minecraft"] :is(.tile-card,.osce-card){border-top-color:#9db95f
      const url=await resolve('/imd-compiled-lectures.pdf#page='+(mapped?item.page:1));
      if(epoch!==revision||version!==lectureRequest||!dialog.open)return;
      note.textContent=row?.page&&!mapped?'That original page is not in the reviewed excerpts. The PDF is open to the cover.':baseMessage;
-     frame.src=url;frame.hidden=false;
-     open.href=url;open.hidden=false;
+     if(directPdf()){
+       directLink(open,url);open.textContent='Open PDF';
+       note.textContent+=' · Open the full PDF with the button below.';
+     } else {
+       frame.src=url;frame.hidden=false;
+       open.href=url;open.hidden=false;
+     }
+     open.hidden=false;
    } catch {
      if(epoch!==revision||version!==lectureRequest)return;
      lectureMap=null;note.textContent=fallback;
@@ -2040,7 +2078,7 @@ html[data-theme="minecraft"] :is(.tile-card,.osce-card){border-top-color:#9db95f
    observer?.disconnect();watched.clear();
    if(fallbackDialog){fallbackDialog.close();fallbackDialog.remove();fallbackDialog=null;}
  }
- scope.pagesAssets={active,bindLink,showImage,lecture,clear};
+ scope.pagesAssets={active,bindLink,showImage,lecture,clear,directPdf};
 })(window);
 </script>
 <script>/* Add universities and their programs here. Every level has its own labels and order. */
@@ -3135,7 +3173,7 @@ window.ambNotes=(()=>{
  const url=ids=>"#/"+ids.map(encodeURIComponent).join("/");
  const pdf=page=>"/amb-osce-summary.pdf"+(page?"#page="+page:"");
  function A(txt,href,cls){const a=E("a",txt,cls);if(href.startsWith("/")&&window.pagesAssets?.bindLink)return window.pagesAssets.bindLink(a,href);a.href=href;return a}
- function outside(a){a.target="_blank";a.rel="noopener noreferrer";return a}
+ function outside(a){if(a.target!=="_self")a.target="_blank";a.rel="noopener noreferrer";return a}
  function intro(title,description,kicker){const h=E("header",null,"amb-intro");h.append(E("span",kicker,"eyebrow"),E("h1",title),E("p",description));return h}
  function list(items,tag="ul"){
    const l=E(tag,null,"amb-debrief"); 
@@ -3955,7 +3993,7 @@ window.ambMcq=(()=>{
  const hash=parts=>"#/"+parts.map(s=>encodeURIComponent(s)).join("/");
  const back=(label,path,cls="button secondary")=>{const a=el("a",label,cls);a.href=path;return a};
  const btn=(label,fn,cls="button secondary")=>{const b=el("button",label,cls);b.type="button";b.addEventListener("click",fn);return b};
- function external(label,path){const a=back(label,path);a.target="_blank";a.rel="noopener noreferrer";if(window.pagesAssets?.active())window.pagesAssets.bindLink(a,path);return a}
+ function external(label,path){const a=back(label,path);a.target="_blank";a.rel="noopener noreferrer";window.pagesAssets?.bindLink(a,path);return a}
  const tab=(n,label,id)=>{const o=el("option",label);o.value=id;n.append(o)};
  const routeState=()=>location.hash.replace(/^#\/?/,"").split("/").filter(Boolean).map(x=>{try{return decodeURIComponent(x)}catch{return x}});
  function read(key=KEY){
@@ -4822,7 +4860,11 @@ window.studyTheme=(()=>{
     }
     const url = '/imd-lecture-reader.html'+(row ? '?p='+row.page : '');
     d.querySelector('#imd-lecture-open').href = url;
-    d.querySelector('#imd-lecture-embedded').src = url;
+    if(scope.pagesAssets?.directPdf()){
+      const link=d.querySelector('#imd-lecture-open');
+      link.target='_self';link.textContent='Open lecture reader';
+      d.querySelector('#imd-lecture-embedded').hidden=true;
+    } else d.querySelector('#imd-lecture-embedded').src = url;
     if (!d.open) d.showModal();
   }
   scope.studyAnki = {manifest, visit, show, showPage, searchFor, sanitize, transition, clearManifest:()=>{manifestPromise=null}};
@@ -7611,7 +7653,7 @@ function openPdf(page){
  const a=$("#pdf-open"),path="/imd-mcq-collection.pdf#page="+n;
  $("#pdf-page").textContent=n;
  a.textContent="Open PDF at page "+n;
- if(window.pagesAssets?.active())window.pagesAssets.bindLink(a,path);else a.href=path;
+ if(window.pagesAssets?.bindLink)window.pagesAssets.bindLink(a,path);else a.href=path;
  if(!$("#pdf-dialog").open)$("#pdf-dialog").showModal();
 }
 function bridge(initial,channel){
@@ -7932,7 +7974,7 @@ function draw(){
    const actions=el("div","actions");
    for(const resource of current.resources.filter(r=>r.url)){
     const l=link(resource.archive?"button secondary":"button",resource.name,resource.url);
-    l.target="_blank";l.rel="noopener";actions.append(l);
+    if(l.target!=="_self")l.target="_blank";l.rel="noopener noreferrer";actions.append(l);
    }
    content.append(actions);
    if(current.resources.some(r=>r.archive))content.append(el("p","","The archived compilation is for reference only. MCQ feedback links to the current collection."));
