@@ -6118,7 +6118,6 @@ window.studySocial=(()=>{
   ["discoverable","Allow friend requests","Let signed-in students find my basic profile by my exact username and send me a request."],
   ["leaderboard","Join block leaderboards","Show my username and unique correctly solved MCQ counts to signed-in students."],
   ["presence","Share activity with friends","Let accepted friends see Online, Away or Offline."],
-  ["adminPresence","Share activity with the site admin","Let the site admin see Online, Away or Offline in the accounts dashboard. This is separate from sharing with friends."],
   ["photos","Share uploaded images with friends","Let accepted friends see my equipped uploaded banner and profile picture."]
  ];
  const fmt=new Intl.NumberFormat();
@@ -6209,10 +6208,10 @@ window.studySocial=(()=>{
  }
  function syncPrefs(settings){
   if(!settings||typeof settings!=="object")return;
-  const old=prefs.presence||prefs.adminPresence;
+  const old=prefs.presence;
   prefs=Object.fromEntries(policy.map(([k])=>[k,settings[k]===true]));
   prefsKnown=true;
-  if((prefs.presence||prefs.adminPresence)&&!old)void pulse(true)
+  if(prefs.presence&&!old)void pulse(true)
  }
  function noteActivity(){
   const wasIdle=Date.now()-interaction>90000;
@@ -6220,7 +6219,7 @@ window.studySocial=(()=>{
   if(wasIdle)void pulse(true)
  }
  async function pulse(force=false){
-  if(!account||!prefsKnown||!(prefs.presence||prefs.adminPresence)||pulseBusy||(!force&&Date.now()-pulseAt<50000))return;
+  if(!account||!prefsKnown||!prefs.presence||pulseBusy||(!force&&Date.now()-pulseAt<50000))return;
   const stamp=epoch;pulseBusy=true;pulseAt=Date.now();
   try{await api("pulse",{away:document.hidden||Date.now()-interaction>90000,idleSeconds:Math.min(3600,Math.max(0,Math.floor((Date.now()-interaction)/1000)))})}
   catch{}finally{if(stamp===epoch)pulseBusy=false}
@@ -7189,7 +7188,7 @@ window.studyAdminDashboard=(()=>{
   }
   const headingRow=make("div","admin-heading");headingRow.append(heading,button("Refresh",()=>void load()));
   status=make("p","admin-muted admin-status");status.setAttribute("role","status");content=make("div","admin-content");
-  root.append(headingRow,make("p","admin-muted","Visits are counted from when tracking began. A new visit starts after at least 30 minutes since the last recorded open. Private status means the student has not shared activity."),status,content);
+  root.append(headingRow,make("p","admin-muted","Visits are counted from when tracking began. A new visit starts after at least 30 minutes since the last recorded open. Activity statuses only appear for accepted friends who share them."),status,content);
   void load()
  }
  return Object.freeze({render})
