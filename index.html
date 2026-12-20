@@ -7798,7 +7798,7 @@ window.studyBrainrot=(()=>{
      startTimer=setTimeout(()=>fallback("Still loading? Tap Play or use Watch on YouTube."),12000);
      target.playVideo();
     },
-    onStateChange:({data})=>{if(data===api.PlayerState.PLAYING){clearTimeout(startTimer);fallback("Use Unmute to turn sound on.")}},
+    onStateChange:({data})=>{if(data===api.PlayerState.PLAYING){clearTimeout(startTimer);fallback("Hold the square and move to adjust the size.")}},
     onAutoplayBlocked:()=>{clearTimeout(startTimer);fallback("Tap Play in the video to start.")},
     onError:()=>{clearTimeout(startTimer);fallback("YouTube couldn’t play here. Use Watch on YouTube.")}
    }});
@@ -7867,7 +7867,7 @@ window.studyBrainrot=(()=>{
   sound.setAttribute("aria-label","Toggle "+video.title+" sound");sound.setAttribute("aria-pressed","false");
   controls.append(move,sound);header.append(title,controls);
   const frame=player(video),bottom=el("div","brainrot-footer"),row=el("div","brainrot-help");
-  const tip=el("span","","Starts muted.");
+  const tip=el("span","","Hold the square and move to adjust the size.");
   const external=el("a","","Watch on YouTube");
   external.href="https://www.youtube.com/watch?v="+video.id;external.target="_blank";external.rel="noopener noreferrer";
   external.setAttribute("aria-label","Watch "+video.title+" on YouTube");row.append(tip,external);
