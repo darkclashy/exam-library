@@ -1501,16 +1501,6 @@ body.brainrot-resizing iframe{pointer-events:none!important}
   inline-size:min(var(--brain-width),50vw);max-block-size:calc(100% - var(--study-content-top) - 12px);
  }
 }
-body.study-full.brainrot-full .brainrot-panel{
- position:fixed;z-index:60;inset:0;inline-size:100%;max-block-size:none;block-size:100dvh;border-radius:0;
- padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));
-}
-.brainrot-full .brainrot-stack{flex:1;align-items:center}
-.brainrot-full .brainrot-tile{inline-size:min(100%,1200px)}
-.brainrot-full .brainrot-player{height:max(200px,calc(100dvh - 135px))}
-.brainrot-full [data-mode=both] .brainrot-player{height:max(200px,calc(50dvh - 94px))}
-.brainrot-full .brainrot-resize{display:none}
-.brainrot-full .brainrot-footer{grid-template-columns:1fr}
 @media(prefers-reduced-motion:reduce){
  .study-full main>.study-view{transition:none}
  .brainrot-panel,.brainrot-chooser[open]{animation:none}
@@ -7632,8 +7622,8 @@ window.studyNavMotion=(()=>{
 window.studyBrainrot=(()=>{
  const videos={minecraft:{title:"Minecraft",id:"85z7jqGAGcc"},subway:{title:"Subway Surfers",id:"vTfD20dbxho"}};
  const sizes={},launchers=new Set(),cards=new Map();
- let scope=null,panel=null,stack=null,chooser=null,mode="",lastLauncher=null,onLayout=null,apiPromise=null,full=false,order=["minecraft","subway"],drag=null;
- let options={},display=null,announcement=null;
+ let scope=null,panel=null,stack=null,chooser=null,mode="",lastLauncher=null,onLayout=null,apiPromise=null,order=["minecraft","subway"],drag=null;
+ let options={},changeControl=null,announcement=null;
  function el(tag,cls,text){
   const node=document.createElement(tag);
   if(cls)node.className=cls;
@@ -7703,8 +7693,8 @@ window.studyBrainrot=(()=>{
   if(chooser?.open)chooser.close();
   if(!panel)return;
   finishDrag();for(const key of cards.keys())dispose(key);
-  panel.remove();panel=null;stack=null;display=null;announcement=null;
-  full=false;mode="";document.body.classList.remove("brainrot-full");
+  panel.remove();panel=null;stack=null;changeControl=null;announcement=null;
+  mode="";
   paint();
   if(restoreFocus)focusLauncher();
   lastLauncher=null;
@@ -7780,7 +7770,7 @@ window.studyBrainrot=(()=>{
   handle.title="Drag to resize; arrow keys also work";
   handle.setAttribute("aria-label","Resize "+videos[key].title+" with arrow keys or by dragging");
   handle.addEventListener("pointerdown",e=>{
-   if(e.button!==0||full)return;
+   if(e.button!==0)return;
    e.preventDefault();finishDrag();handle.focus({preventScroll:true});
    const {width,height}=size(key);
    drag={key,id:e.pointerId,x:e.clientX,y:e.clientY,w:width,h:height,raf:null};
@@ -7802,7 +7792,7 @@ window.studyBrainrot=(()=>{
   }}
   for(const event of ["pointerup","pointercancel","lostpointercapture"])handle.addEventListener(event,end);
   handle.addEventListener("keydown",e=>{
-   if(full||!["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].includes(e.key))return;
+   if(!["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].includes(e.key))return;
    e.preventDefault();const {width,height}=size(key),step=e.shiftKey?40:12;
    setSize(key,width+(e.key==="ArrowLeft"?step:e.key==="ArrowRight"?-step:0),height+(e.key==="ArrowDown"?step:e.key==="ArrowUp"?-step:0));
   });
@@ -7839,11 +7829,6 @@ window.studyBrainrot=(()=>{
   const cancel=connect(frame,tip,sound);
   return {el:card,move,cancel};
  }
- function setFull(next){
-  full=next;finishDrag();document.body.classList.toggle("brainrot-full",full);
-  display.textContent=full?"Back to split view":"Expand";
-  display.setAttribute("aria-pressed",String(full));layout();
- }
  function updateMode(next){
   if(!scope||!(next==="both"||Object.hasOwn(videos,next)))return;
   if(!panel){
@@ -7851,10 +7836,9 @@ window.studyBrainrot=(()=>{
    panel=el("aside","brainrot-panel");panel.id="study-brainrot-panel";panel.setAttribute("aria-labelledby","study-brainrot-title");
    const header=el("div","brainrot-heading"),title=el("h2","","Brainrot");
    title.id="study-brainrot-title";
-   display=button("Expand");display.setAttribute("aria-pressed","false");display.addEventListener("click",()=>setFull(!full));
-   const change=button("Change videos");change.addEventListener("click",()=>openChooser(change));
+   changeControl=button("Change videos");changeControl.addEventListener("click",()=>openChooser(changeControl));
    const close=button("Exit");close.setAttribute("aria-label","Exit Brainrot mode");close.addEventListener("click",()=>stop(true));
-   const controls=el("div","brainrot-controls");controls.append(change,display,close);header.append(title,controls);
+   const controls=el("div","brainrot-controls");controls.append(changeControl,close);header.append(title,controls);
    stack=el("div","brainrot-stack");
    announcement=el("span","brainrot-sr");announcement.setAttribute("role","status");
    panel.append(header,stack,announcement);main.append(panel);
@@ -7863,7 +7847,7 @@ window.studyBrainrot=(()=>{
   for(const key of cards.keys())if(!keys.includes(key))dispose(key);
   for(const key of keys)if(!cards.has(key))cards.set(key,makeCard(key));
   paint();
-  display.focus({preventScroll:true});
+  changeControl.focus({preventScroll:true});
  }
  function makeChooser(){
   const node=el("dialog","brainrot-chooser");
@@ -7872,7 +7856,7 @@ window.studyBrainrot=(()=>{
   title.id="brainrot-chooser-title";
   const close=button("Cancel"),cancel=()=>{
    node.close();
-   if(display)display.focus({preventScroll:true});else focusLauncher();
+   if(changeControl)changeControl.focus({preventScroll:true});else focusLauncher();
   };
   close.addEventListener("click",cancel);
   node.addEventListener("cancel",e=>{e.preventDefault();cancel()});
@@ -7909,11 +7893,6 @@ window.studyBrainrot=(()=>{
  if(guest)bind(guest);
  window.addEventListener("resize",()=>{if(panel)layout()},{passive:true});
  window.visualViewport?.addEventListener("resize",()=>{if(panel)layout()},{passive:true});
- document.addEventListener("keydown",e=>{
-  if(e.key==="Escape"&&panel&&full&&!chooser?.open&&!document.querySelector("dialog[open]")){
-   e.preventDefault();setFull(false);display.focus({preventScroll:true});
-  }
- });
  return Object.freeze({bind,workspace,showGuest(visible){if(guest)guest.hidden=!visible}});
 })();
 </script>
