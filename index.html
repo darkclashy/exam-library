@@ -1217,6 +1217,9 @@ body[data-study-block="obgyn"] :is(.ob-wrap,.ambmc) :focus-visible{outline-color
 .cb-author-error:empty{display:none}
 .ambmc:has(>.cb-editor)>:not(.custom-batch),#view-mcq:has(.cb-editor) :is(#imd-mcq-overview,#mcq-stats-bar,#imd-bookmark-library,#batch-launch,#imd-practice-lanes,#mcq-topic-grid,#mcq-filter-tabs){display:none!important}
 @media(max-width:390px){.cb-search-head{gap:6px}.cb-new-button{padding-inline:7px}.cb-author-row{gap:7px;padding:5px}}
+.cb-export{display:flex;flex-wrap:wrap;align-items:center;gap:7px;max-width:100%}
+.cb-export-status{font-size:.82rem}
+.cb-export-status[hidden]{display:none}
 
 .social-dialog{width:min(94vw,630px);max-height:86dvh;overflow:auto}
 .social-title{margin:0;color:var(--ink);overflow-wrap:anywhere}
@@ -4040,6 +4043,147 @@ window.customBatch=(()=>{
   const graded=attempt.ids.filter(id=>Number.isInteger(key(id))&&key(id)>=0);
   return {right:graded.filter(id=>attempt.answers[id]===key(id)).length,total:graded.length,unanswered:attempt.ids.filter(id=>!Object.hasOwn(attempt.answers,id)).length,unscored:attempt.ids.length-graded.length}
  }
+ // A local, print-friendly export. Nothing from the batch is uploaded.
+ async function makePDF(questions,drawMedia){
+  const W=595,H=842,M=44,B=H-51,S=2,encoder=new TextEncoder(),chunks=[],positions=[0],objects=[null];
+  const canvas=n("canvas"),measure=canvas.getContext("2d"),pages=[];
+  const winAnsi="€\u0000‚ƒ„…†‡ˆ‰Š‹Œ\u0000Ž\u0000\u0000‘’“”•–—˜™š›œ\u0000žŸ";
+  const encodeText=value=>{
+   let hex="";
+   for(const char of value){
+    let code=char.codePointAt(0);
+    if(code<32||code>126&&code<160||code>255){
+     const index=winAnsi.indexOf(char);if(index<0||char==="\u0000")return null;
+     code=128+index
+    }
+    hex+=code.toString(16).padStart(2,"0")
+   }
+   return hex
+  };
+  const font=(size,bold)=>`${bold?"bold ":""}${size}px Arial, sans-serif`;
+  const lines=(value,max,size,bold)=>{
+   measure.font=font(size,bold);
+   const out=[],fits=s=>measure.measureText(s).width<=max;
+   for(const para of String(value??"").replace(/\r\n?/g,"\n").split("\n")){
+    let line="";
+    for(const word of para.trim().split(/[\t ]+/).filter(Boolean)){
+     if(line&&fits(line+" "+word)){line+=" "+word;continue}
+     if(line){out.push(line);line=""}
+     if(fits(word)){line=word;continue}
+     const segments=Intl.Segmenter?[...new Intl.Segmenter().segment(word)].map(x=>x.segment):Array.from(word);
+     for(const c of segments){
+      if(line&&!fits(line+c)){out.push(line);line=""}
+      line+=c
+     }
+    }
+    out.push(line)
+   }
+   return out
+  };
+  const add=body=>(objects.push(body),objects.length-1),
+   stream=(dict,bytes)=>[`<< ${dict} /Length ${bytes.length} >>\nstream\n`,bytes,"\nendstream"];
+  const catalog=add(null),tree=add(null),
+   regular=add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"),
+   boldFont=add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>");
+  let p,y;
+  const rawText=(value,x,top,size=11,bold=false,color="0 0 0")=>{
+   const hex=encodeText(value);
+   if(hex!==null){
+    p.ops.push(`BT /${bold?"F2":"F1"} ${size} Tf ${color} rg ${x} ${H-top-size} Td <${hex}> Tj ET\n`);
+    return
+   }
+   // Preserve symbols and non-Latin student text not covered by PDF's built-in fonts.
+   measure.font=font(size,bold);
+   const width=Math.min(W-x-M,Math.ceil(measure.measureText(value).width)+4),height=size+4;
+   const line=n("canvas");line.width=Math.ceil(width*S);line.height=Math.ceil(height*S);
+   const ctx=line.getContext("2d");ctx.scale(S,S);ctx.fillStyle="#fff";ctx.fillRect(0,0,width,height);
+   ctx.fillStyle=color==="0 0 0"?"#000":"#333";ctx.font=font(size,bold);ctx.textBaseline="alphabetic";
+   ctx.direction=/^[\u0590-\u08ff]/.test(value)?"rtl":"ltr";ctx.textAlign="left";ctx.fillText(value,0,size);
+   image(line,x,top,width,height)
+  };
+  const rule=(top)=>p.ops.push(`0.78 0.81 0.82 RG 0.6 w ${M} ${H-top} m ${W-M} ${H-top} l S\n`);
+  const newPage=()=>{
+   p={ops:[],images:[]};pages.push(p);y=44;
+   rawText("EXAM LIBRARY  /  CUSTOM BATCH",M,y,9,true,"0.23 0.31 0.33");y+=21;
+   if(pages.length===1){rawText("Custom batch exam",M,y,23,true);y+=33;
+    rawText(questions.length+" question"+(questions.length===1?"":"s")+" · Answers included",M,y,10,false,"0.23 0.31 0.33");y+=22}
+   rule(y);y+=13
+  };
+  const ensure=h=>{if(y+h>B)newPage()};
+  function image(source,x,top,w,h){
+   const bytes=Uint8Array.from(atob(source.toDataURL("image/jpeg",.85).split(",")[1]),c=>c.charCodeAt(0));
+   const id=add(stream(`/Type /XObject /Subtype /Image /Width ${source.width} /Height ${source.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode`,bytes));
+   const name="I"+(p.images.length+1);p.images.push(`/${name} ${id} 0 R`);
+   p.ops.push(`q ${w} 0 0 ${h} ${x} ${H-top-h} cm /${name} Do Q\n`)
+  }
+  const block=(value,x,size=11,bold=false,color="0 0 0")=>{
+   for(const line of lines(value,W-x-M-3,size,bold)){ensure(size+5);if(line)rawText(line,x,y,size,bold,color);y+=size+4}
+  };
+  const figure=(img)=>new Promise(resolve=>{
+   if(img.naturalWidth)return resolve(true);
+   if(img.complete&&img.getAttribute("src"))return resolve(false);
+   let timer;
+   const finish=ok=>{clearTimeout(timer);img.removeEventListener("load",loaded);img.removeEventListener("error",failed);resolve(ok)};
+   const loaded=()=>finish(true),failed=()=>finish(false);
+   img.addEventListener("load",loaded,{once:true});img.addEventListener("error",failed,{once:true});
+   timer=setTimeout(failed,4000)
+  });
+  newPage();
+  for(const [i,q] of questions.entries()){
+   const opts=q.options||[], answer=Number.isInteger(q.answer)?opts[q.answer]:null, staged=n("div");
+   drawMedia?.(staged,q,false,true);
+   const imgs=[...staged.querySelectorAll("img")];imgs.forEach(img=>{img.loading="eager"});
+   const loaded=await Promise.all(imgs.map(figure));
+   const sizes=imgs.map((img,j)=>{
+    if(!loaded[j])return null;
+    const scale=Math.min((W-2*M-18)/img.naturalWidth,220/img.naturalHeight,1);
+    return [Math.round(img.naturalWidth*scale)||1,Math.round(img.naturalHeight*scale)||1]
+   });
+   const correct=answer?"Correct answer: "+answer.label+". "+answer.text:"No keyed answer for this question.";
+   const x=M+14, estimate=(s,size=11,bold=false)=>lines(s,W-x-M-3,size,bold).length*(size+4);
+   const height=25+estimate(q.stem,12,true)+sizes.reduce((sum,s)=>sum+(s?s[1]+9:15),0)+
+    opts.reduce((sum,c)=>sum+estimate(c.label+". "+c.text)+2,0)+estimate(correct,11,true)+27;
+   ensure(Math.min(height, 98));if(height<=B-85&&y+height>B&&y>86)newPage();
+   rawText("Question "+(i+1),M,y,10,true,"0.23 0.31 0.33");
+   if(q.personal)rawText("NEW QUESTION",M+92,y,9,true,"0.62 0.26 0.04");
+   y+=19;block(q.stem,x,12,true);y+=5;
+   for(const [j,img] of imgs.entries()){
+    try{
+     if(!sizes[j])throw Error("Figure unavailable");
+     const [w,h]=sizes[j], figureCanvas=n("canvas");
+     figureCanvas.width=w*S;figureCanvas.height=h*S;
+     const ctx=figureCanvas.getContext("2d");ctx.fillStyle="#fff";ctx.fillRect(0,0,w*S,h*S);
+     ctx.drawImage(img,0,0,w*S,h*S);ensure(h+9);image(figureCanvas,x,y,w,h);y+=h+9
+    }catch{block("Question figure unavailable.",x,10)}
+   }
+   if(!opts.length)block("No answer choices were recovered.",x,10);
+   for(const c of opts){block(c.label+". "+c.text,x);y+=2}
+   y+=5;ensure(Math.min(estimate(correct,11,true),60));block(correct,x,11,true);y+=8;
+   if(y<B)rule(y);y+=13
+  }
+  const kids=[];
+  for(const [i,page] of pages.entries()){
+   p=page;rule(H-38);rawText("Exam Library  ·  "+(i+1)+" / "+pages.length,M,H-30,9,false,"0.23 0.31 0.33");
+   const body=add(stream("",encoder.encode(page.ops.join(""))));
+   kids.push(add(`<< /Type /Page /Parent ${tree} 0 R /MediaBox [0 0 ${W} ${H}] /Contents ${body} 0 R /Resources << /Font << /F1 ${regular} 0 R /F2 ${boldFont} 0 R >> /XObject << ${page.images.join(" ")} >> >> >>`))
+  }
+  objects[catalog]=`<< /Type /Catalog /Pages ${tree} 0 R >>`;
+  objects[tree]=`<< /Type /Pages /Count ${kids.length} /Kids [${kids.map(id=>id+" 0 R").join(" ")}] >>`;
+  let offset=0;
+  const append=part=>{const bytes=typeof part==="string"?encoder.encode(part):part;chunks.push(bytes);offset+=bytes.length};
+  // PDF header and binary-file comment, written as literal bytes.
+  append(new Uint8Array([37,80,68,70,45,49,46,52,10,37,226,227,207,211,10]));
+  for(let id=1;id<objects.length;id++){
+   positions[id]=offset;append(id+" 0 obj\n");
+   for(const part of Array.isArray(objects[id])?objects[id]:[objects[id]])append(part);
+   append("\nendobj\n")
+  }
+  const xref=offset;
+  append("xref\n0 "+positions.length+"\n0000000000 65535 f \n");
+  for(const start of positions.slice(1))append(String(start).padStart(10,"0")+" 00000 n \n");
+  append(`trailer\n<< /Size ${positions.length} /Root ${catalog} 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+  return new Blob(chunks,{type:"application/pdf"})
+ }
  function mount(root,{block,questions,read,write,restoreOpen=false,drawMedia,drawReview,onStart,onExit}){
   const key=keyFor(block),index=buildIndex(questions),state=restore(read(key),index);
   let open=restoreOpen&&state.expanded, mode=open?state.view:"builder", query="", limit=25, notices="", confirmAction="", activeSearch, listed, picked, searchStatus, feedback, resultShown=false, editingId=null;
@@ -4050,6 +4194,25 @@ window.customBatch=(()=>{
   const mark=(el,q)=>{if(q.personal)el.className+=" cb-personal";return el};
   const actions=(...kids)=>{const d=n("div",null,"cb-actions");d.append(...kids);return d};
   const heading=(title,copy)=>{const d=n("div");d.append(n("h2",title),n("p",copy));return d};
+  function exportControl(selection){
+   const box=n("div",null,"cb-export"),status=n("p",null,"cb-export-status");
+   status.setAttribute("role","status");status.hidden=true;
+   const download=button("Download PDF",async()=>{
+    download.disabled=true;status.hidden=false;status.textContent="Preparing PDF…";
+    try{
+     const rows=selection().filter(Boolean);
+     if(!rows.length)throw Error("No questions");
+     const pdf=await makePDF(rows,drawMedia);
+     if(!box.isConnected)return;
+     const url=URL.createObjectURL(pdf),link=n("a","Save PDF again","cb-button");
+     link.href=url;link.download="exam-library-"+block+"-custom-batch.pdf";
+     status.textContent="PDF ready.";box.querySelector("a")?.remove();box.append(link);link.click();
+     setTimeout(()=>{link.remove();URL.revokeObjectURL(url)},180000);
+    }catch{status.textContent="Couldn’t create the PDF. Try again."}
+    finally{download.disabled=false}
+   });
+   box.append(download,status);return {box,download}
+  }
   function edit(id,add){
    const has=state.draft.includes(id);
    if(!batchQuestion(index,state.personal,id)||has===add)return;
@@ -4094,7 +4257,9 @@ window.customBatch=(()=>{
     else start()
    },true);
    begin.disabled=!state.draft.length;
-   picked.append(actions(begin,...(state.attempt?[button(state.attempt.done?"View last result":"Resume attempt",()=>{mode="exam";confirmAction="";save();onStart?.();draw();scroll()})]:[])));
+   const exported=exportControl(()=>state.draft.map(id=>batchQuestion(index,state.personal,id)));
+   exported.download.disabled=!state.draft.length;
+   picked.append(actions(begin,exported.box,...(state.attempt?[button(state.attempt.done?"View last result":"Resume attempt",()=>{mode="exam";confirmAction="";save();onStart?.();draw();scroll()})]:[])));
    if(confirmAction==="replace"){
     const box=n("div",null,"cb-confirm");box.append(n("p","Starting a new attempt replaces your last custom batch attempt."),actions(button("Keep last attempt",()=>{confirmAction="";refreshBuilder()}),button("Start new attempt",start,true)));picked.append(box)
    }
@@ -4162,7 +4327,7 @@ window.customBatch=(()=>{
    if(a.done){
     const summary=n("section",null,"cb-card");
     summary.append(n("h3",s.total?s.right+"/"+s.total+" correct":"No scored questions"),n("p",s.unanswered+" unanswered · "+s.unscored+" unscored"));
-    summary.append(button(resultShown?"Hide review":"Review answers",()=>{resultShown=!resultShown;draw()}));root.append(summary);
+    summary.append(actions(button(resultShown?"Hide review":"Review answers",()=>{resultShown=!resultShown;draw()}),exportControl(()=>a.ids.map(id=>batchQuestion(index,a.personal,id))).box));root.append(summary);
     if(resultShown)for(const [i,id] of a.ids.entries()){
      const q=batchQuestion(index,a.personal,id), details=mark(n("details",null,"cb-card"),q), chosen=a.answers[id], correct=q.answer;
      const verdict=correct<0?"Unscored":chosen===undefined?"Unanswered":chosen===correct?"Correct":"Incorrect";
@@ -4281,13 +4446,13 @@ window.ambMcq=(()=>{
   if(!Number.isInteger(page)||page<1||page>2181||!Number.isInteger(part)||part<1||part>6||!Number.isInteger(local)||local<1||local>64)return null;
   return external("Lecture slide · PDF p. "+page,"/obgyn-lecture-slides/part-"+String(part).padStart(2,"0")+".pdf#page="+local);
  }
- function imageSet(q){
+ function imageSet(q,eager=false){
   if(!Array.isArray(q.images)||!q.images.length)return null;
   const wrap=el("div",null,"ambmc-images");
   for(const item of q.images){
    const file=typeof item==="string"?item:item?.file;if(!file)continue;
    const url=(q.mediaBase||CONFIG.amb.media)+String(file).split("/").map(encodeURIComponent).join("/");
-   const a=el("a"), img=el("img");a.href=url;a.target="_blank";a.rel="noopener noreferrer";a.setAttribute("aria-label","Open question figure in a new tab");img.loading="lazy";img.alt="Question figure";if(window.pagesAssets?.active()){window.pagesAssets.bindLink(a,url);window.pagesAssets.showImage(img,url)}else img.src=url;
+   const a=el("a"), img=el("img");a.href=url;a.target="_blank";a.rel="noopener noreferrer";a.setAttribute("aria-label","Open question figure in a new tab");img.loading="lazy";img.alt="Question figure";if(window.pagesAssets?.active()){window.pagesAssets.bindLink(a,url);window.pagesAssets.showImage(img,url,eager)}else img.src=url;
    a.append(img);wrap.append(a)
   }
   return wrap.childElementCount?wrap:null
@@ -4574,8 +4739,8 @@ window.ambMcq=(()=>{
     }
     into.append(medActions(q))
    }:null,
-   drawMedia:(into,q,review)=>{
-    const figures=imageSet({...q,images:[...(q.beforeImages||[]),...(q.images||[]),...(review?[...(q.beforeReferenceImages||[]),...(q.reviewImages||[])]:[])]});
+   drawMedia:(into,q,review,eager)=>{
+    const figures=imageSet({...q,images:[...(q.beforeImages||[]),...(q.images||[]),...(review?[...(q.beforeReferenceImages||[]),...(q.reviewImages||[])]:[])]},eager);
     if(figures)into.append(figures)
    }
   });
@@ -8308,6 +8473,7 @@ function viewModule(slot,mode,growthTarget=null){
    frame.dataset.studyThemeChannel=channel;
    frame.title=mode==="mcq"?"IMD MCQ practice":"IMD OSCE practice";
    frame.setAttribute("sandbox","allow-scripts allow-forms");
+   if(mode==="mcq")frame.sandbox.add("allow-downloads");
    frame.allowFullscreen=true;
    const namespace=mode==="mcq"?["imd_5th_year_mcq_rebuilt_state_v2","imd_individual_batch_attempts_v1","imd_mcq_bookmarks_v1","imd_mcq_custom_batch_v1"]:["imd_osce_missed_q_v1"];
    const seed=JSON.stringify(owner?Object.fromEntries(Object.entries(accounts.snapshot()).filter(([k])=>namespace.includes(k))):{}).replace(/</g,"\\u003c");
