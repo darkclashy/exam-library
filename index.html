@@ -1866,6 +1866,7 @@ html[data-theme="minecraft"] body.library-home footer {
 .question-report-new{padding:.12rem .4rem;border-radius:6px;color:#142722;background:#d8ef96;font-size:.75rem;font-weight:750}
 .question-report-status:empty,#report-notification-dock:empty{display:none}
 
+.friend-osce [hidden]{display:none!important}
 .friend-osce{max-width:960px;margin:clamp(0.75rem,2vw,2rem) auto 3rem;display:grid;gap:.85rem}
 .friend-osce h1,.friend-osce h2,.friend-osce p{margin-block:0 .55rem}
 .friend-osce h1{font-size:clamp(1.55rem,3vw,2.15rem)}
@@ -8775,45 +8776,77 @@ window.studyFriendOsce=(()=>{
    host.append(el("p","Sign in to choose a station and invite one friend."),button("Log in",()=>accounts.open("login"),true));
   }else{
    const message=status(), form=el("form",null,"friend-osce-form");
-   const station=el("select");station.required=true;
+   const year=el("select"),block=el("select"),station=el("select");
+   year.required=block.required=station.required=true;
    const option=(value,text)=>{const o=el("option",text);o.value=value;return o;};
-   station.append(option("","Loading station choices…"));station.disabled=true;
+   const prompt=(field,txt)=>{field.replaceChildren(option("",txt));field.value="";field.disabled=true;};
+   prompt(year,"Loading years…");prompt(block,"Choose a year first");prompt(station,"Choose a block first");
    const role=el("select");role.append(option("examiner","Examiner (also plays the patient)"),option("candidate","Candidate"));
    const duration=el("input");duration.type="number";duration.value="7";duration.min="1";duration.max="30";duration.step="1";duration.required=true;
    const submit=el("button","Create invite","button");submit.type="submit";submit.disabled=true;
    const retry=button("Retry loading stations",load);retry.hidden=true;
-   let choices=[];
+   const wanted=route[1]==="new"?route.slice(2):[];
+   let choices=[],years=[];
+   function setStations(prefer=null){
+    prompt(station,block.value?"Choose a station":"Choose a block first");submit.disabled=true;
+    if(!year.value||!block.value)return;
+    const groups=new Map();
+    for(const [i,row] of choices.entries()){
+     if(row.block!==block.value)continue;
+     if(!groups.has(row.group)){
+      const group=el("optgroup");group.label=row.group;groups.set(row.group,group);station.append(group);
+     }
+     groups.get(row.group).append(option(String(i),row.title));
+     if(prefer&&row.lane===prefer[1]&&row.id===prefer[2])station.value=String(i);
+    }
+    station.disabled=!groups.size;submit.disabled=station.value==="";
+   }
+   function setBlocks(prefer=null){
+    prompt(block,year.value?"Choose a block":"Choose a year first");
+    const selected=years.find(y=>y.id===year.value);
+    if(selected){
+     for(const b of selected.blocks)block.append(option(b.id,b.name));
+     block.disabled=false;
+     if(prefer&&selected.blocks.some(b=>b.id===prefer[0]))block.value=prefer[0];
+    }
+    setStations(prefer);
+   }
+   year.addEventListener("change",()=>setBlocks());
+   block.addEventListener("change",()=>setStations());
+   station.addEventListener("change",()=>{submit.disabled=station.value==="";});
    function load(){
     retry.hidden=true;message.textContent="";
+    prompt(year,"Loading years…");setBlocks();
     catalog(id).then(rows=>{
      if(!target.isConnected||accounts.identity()!==id)return;
+     if(!Array.isArray(rows))throw Error("Couldn’t load the station list.");
+     const present=new Set(rows.map(row=>row.block));
+     const medicine=window.examCatalog?.find(u=>u.id==="alfaisal")?.children?.find(p=>p.id==="medicine");
+     years=(medicine?.children||[]).map(y=>({id:y.id,name:y.name,blocks:y.children.filter(b=>present.has(b.id))}))
+      .filter(y=>y.blocks.length).sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));
      choices=rows;
-     station.replaceChildren(option("","Choose a station"));
-     const groups=new Map();
-     const wanted=route[1]==="new"?route.slice(2):[];
-     for(const [i,row] of rows.entries()){
-      if(!groups.has(row.group)){const group=el("optgroup");group.label=row.group;groups.set(row.group,group);station.append(group);}
-      groups.get(row.group).append(option(String(i),row.title));
-      if(wanted.length===3&&row.block===wanted[0]&&row.lane===wanted[1]&&row.id===wanted[2])station.value=String(i);
-     }
-     if(!station.value&&wanted.length){
-      const shorter=rows.findIndex(row=>row.block===wanted[0]&&(!wanted[1]||row.lane===wanted[1]));
-      if(shorter>=0)station.value=String(shorter);
-     }
-     station.disabled=!rows.length;submit.disabled=!rows.length;
-     if(!rows.length)message.textContent="No source-backed station checklists are available right now.";
-    }).catch(err=>{if(target.isConnected){message.textContent=err.message;retry.hidden=false;}});
+     prompt(year,years.length?"Choose a year":"No years available");
+     for(const y of years)year.append(option(y.id,y.name));
+     year.disabled=!years.length;
+     const selected=years.find(y=>y.blocks.some(b=>b.id===wanted[0]));
+     if(selected)year.value=selected.id;
+     setBlocks(wanted);
+     if(!years.length)message.textContent="No source-backed station checklists are available right now.";
+    }).catch(err=>{if(target.isConnected&&accounts.identity()===id){
+     prompt(year,"Station choices unavailable");setBlocks();
+     message.textContent=err?.message||"Couldn’t load the station list. Try again.";retry.hidden=false;
+    }});
    }
-   form.append(label("Station",station),label("You’ll be the",role),label("Timer (minutes)",duration),submit);
+   form.append(label("Year",year),label("Block",block),label("Station",station),label("You’ll be the",role),label("Timer (minutes)",duration),submit);
    form.addEventListener("submit",async event=>{
     event.preventDefault();
     const ref=station.value===""?null:choices[Number(station.value)];
-    if(!ref||accounts.identity()!==id)return;
-    submit.disabled=station.disabled=role.disabled=duration.disabled=true;message.textContent="Creating room…";
+    if(!ref||ref.block!==block.value||accounts.identity()!==id)return;
+    submit.disabled=year.disabled=block.disabled=station.disabled=role.disabled=duration.disabled=true;message.textContent="Creating room…";
     try{
      const {code}=await api("create",{ref:{block:ref.block,lane:ref.lane,id:ref.id},role:role.value,seconds:Number(duration.value)*60});
      if(target.isConnected&&accounts.identity()===id)location.hash=root.slice(1)+"/host/"+code;
-    }catch(error){message.textContent=error.message;submit.disabled=station.disabled=role.disabled=duration.disabled=false;}
+    }catch(error){message.textContent=error.message;submit.disabled=year.disabled=block.disabled=station.disabled=role.disabled=duration.disabled=false;}
    });
    host.append(form,message,retry);
    load();
