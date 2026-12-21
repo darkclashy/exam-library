@@ -227,13 +227,14 @@ body.study-full{
 @keyframes study-dropdown-in{from{opacity:0;transform:translateY(-7px) scale(.985)}to{opacity:1;transform:none}}
 .study-full #student-menu[open],.study-highlighter[open]>.study-highlight-menu{animation:study-dropdown-in .19s cubic-bezier(.22,.7,.22,1) both}
 /* The tool dock floats above the same canvas at both sizes. */
+.study-full .study-view{--study-dock-width:49px}
+.study-full .study-view.study-tools-expanded{--study-dock-width:154px}
 .study-full .study-view .study-tools-rail{
  position:absolute;z-index:5;top:var(--study-content-top);inset-inline-start:var(--study-dock-edge);
- width:49px;margin:0;padding:4px;
+ width:var(--study-dock-width);margin:0;padding:4px;
  background:var(--theme-header,var(--white));border:1px solid var(--line);
  border-radius:var(--study-dock-radius);box-shadow:var(--study-dock-shadow);
 }
-.study-full .study-view.study-tools-expanded .study-tools-rail{width:154px}
 .study-full .study-tools-rail .study-tools-top{padding-bottom:4px;margin-bottom:4px}
 .study-full .study-tools-rail[data-expanded] .study-tool-row{
  justify-content:flex-start;padding-inline:.53rem;column-gap:.44rem;min-height:37px;border-radius:11px;
@@ -1410,6 +1411,14 @@ body[data-library-access="checking"] :is(#pomodoro-compact,#pomodoro-break){disp
 }
 
 .study-full .study-content.growth-pane{overflow:auto;overscroll-behavior:contain;background:var(--paper)}
+/* The dashboard (including its tabs) must clear the floating tools dock at any
+   visible rail width. Keep the full canvas when tools move into the menu. */
+.study-full .study-view.study-with-tools > .growth-pane{
+ padding-inline-start:max(var(--study-content-left),calc(var(--study-dock-edge) + var(--study-dock-width) + 8px));
+}
+@media (max-width:740px),(hover:none) and (pointer:coarse) and (max-width:930px){
+ .study-full .study-view.study-with-tools > .growth-pane{padding-inline-start:0}
+}
 .growth-wrap{width:min(1200px,100%);margin:auto;padding:clamp(14px,3vw,34px)}
 .growth-hero{border:1px solid var(--line);border-radius:20px;background:var(--white);padding:clamp(16px,3vw,31px);box-shadow:0 5px 16px rgb(0 0 0/.045)}
 .growth-hero h1{margin:.25rem 0;font-size:clamp(2rem,6vw,3.3rem);line-height:1.04;letter-spacing:-.045em}
