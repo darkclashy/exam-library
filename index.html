@@ -9073,7 +9073,7 @@ window.studyFriendOsce=(()=>{
   if(!account){window.accounts?.open?.("login");return;}
   const d=dialog("Report this question","question-report-title");reportDialog=d;
   const prompt=make("p",q.questionText.slice(0,240),"question-report-prompt");
-  const privateNote=make("p","Only the site administrator can read your report. Please don’t include personal information.");
+  const privateNote=make("p","Only the site administrator can see your report and username. Please don’t include personal information.");
   const select=make("select");select.required=true;
   const start=make("option","Select a reason");start.value="";start.disabled=true;start.selected=true;select.append(start);
   for(const [reason,label] of Object.entries(labels)){const o=make("option",label);o.value=reason;select.append(o)}
@@ -9126,19 +9126,35 @@ window.studyFriendOsce=(()=>{
      const marker=make("span",row.readAt?"":"New","question-report-new");marker.hidden=!!row.readAt;
      info.append(name,marker);
      const date=new Date(Number(row.createdAt)*1000);
-     const details=make("p",[String(row.block||"").toUpperCase(),row.reporter?"@"+row.reporter:"Deleted account",Number.isNaN(+date)?"":date.toLocaleString()].filter(Boolean).join(" · "));
+     const details=make("p",[String(row.block||"").toUpperCase(),row.reporter?"Reported by @"+row.reporter:"Deleted account",Number.isNaN(+date)?"":date.toLocaleString()].filter(Boolean).join(" · "));
      details.className="question-report-meta";
      const id=make("small","Question ID: "+row.questionId),prompt=make("p",row.questionText,"question-report-prompt");
      item.append(info,details,id,prompt);
      if(row.source)item.append(make("p",row.source,"question-report-meta"));
      if(row.notes)item.append(make("p",row.notes,"question-report-notes"));
+     let read;
      if(!row.readAt){
-      const read=action("Mark read",async()=>{
+      read=action("Mark read",async()=>{
        read.disabled=true;
        try{await api("admin/question-reports/read",account,{id:row.id});if(!d.open)return;read.textContent="Read";marker.hidden=true;refreshAdmin();}
        catch(e){if(d.open){read.disabled=false;message.textContent=e.message}}
       });
       item.append(read);
+     }
+     const rewarded=make("p",row.approvedAt?"Valid · 10 coins awarded":"","question-report-meta");
+     rewarded.hidden=!row.approvedAt;
+     item.append(rewarded);
+     if(row.reporter&&row.reporter!==window.accounts?.username?.()&&!row.approvedAt){
+      const approve=action("Mark valid and award 10 coins",async()=>{
+       approve.disabled=true;
+       try{
+        await api("admin/question-reports/approve",account,{id:row.id});
+        if(!d.open)return;
+        rewarded.textContent="Valid · 10 coins awarded";rewarded.hidden=false;
+        marker.hidden=true;read?.remove();approve.remove();refreshAdmin();
+       }catch(e){if(d.open){approve.disabled=false;message.textContent=e.message}}
+      });
+      item.append(approve);
      }
      list.append(item);
     }
