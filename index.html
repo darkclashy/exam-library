@@ -853,7 +853,7 @@ body[data-cosmetic-cursor="one-piece-shanks-pointer"],.reward-preview[data-previ
 }
 .library-profile-actions{justify-content:flex-end}
 .catalog-hero-actions{margin-block-start:10px}
-.catalog-hero-actions #student-menu-open{display:inline-flex}
+.library-profile-flow #profile-quick-actions #student-menu-open{display:inline-flex}
 #catalog-appearance:not([hidden]){margin-block:0 6px}
 #catalog-appearance #global-minecraft .voxel-toggle-label{display:inline}
 #library-profile .profile-banner-open{
@@ -3410,14 +3410,11 @@ window.studyProfile=(()=>{
   librarySignature=signature;
   const activeControl=document.activeElement,focused=activeControl?.id,quickFocus=quickActions?.contains(activeControl);
   const hero=profileHero(user,wallet,false,true),extras=E("div",null,"library-profile-extras");
-  const settings=btn("Account settings",()=>open("account"));
-  settings.id="library-profile-settings";
-  const buttons=E("div",null,"library-profile-actions");buttons.append(settings);
+  const buttons=E("div",null,"library-profile-actions");
   extras.append(summary(totals,wallet),buttons);
   hero.append(extras);libraryProfile.replaceChildren(hero);libraryProfile.hidden=false;
   placeQuickActions();
   if(quickFocus&&activeControl.isConnected)activeControl.focus({preventScroll:true});
-  if(focused==="library-profile-settings")settings.focus({preventScroll:true});
   if(focused==="library-profile-open")hero.querySelector(".profile-banner-open")?.focus({preventScroll:true});
   if(headerProfile){
    const compact=profileHero(user,wallet,true);
@@ -9597,7 +9594,7 @@ function parseRoute(){
 // Hold the controls even while replacing the current catalog route's hero.
 const catalogChromeControls={theme:$("#theme-toggle"),minecraft:$("#global-minecraft"),menu:$("#student-menu-open")};
 // Keep the same controls and listeners when the catalog row moves out of the way.
-function catalogChrome(active,menuSlot=null){
+function catalogChrome(active){
  document.body.classList.toggle("library-profile-flow",active);
  window.studyProfile?.placeQuickActions?.();
  const appearance=$("#catalog-appearance");
@@ -9607,7 +9604,7 @@ function catalogChrome(active,menuSlot=null){
  };
  move(catalogChromeControls.theme,active?appearance:$("#header-theme-slot"));
  move(catalogChromeControls.minecraft,active?appearance:$("#header-minecraft-slot"));
- move(catalogChromeControls.menu,active?menuSlot:$("#header-menu-slot"));
+ move(catalogChromeControls.menu,active?$("#profile-quick-actions"):$("#header-menu-slot"));
 }
 function draw(){
  window.studyNavMotion?.capture();
@@ -9687,10 +9684,12 @@ function draw(){
    if(depth===0&&window.libraryInstall)heroBody.append(window.libraryInstall.button());
    if(depth===0&&window.studyFriendOsce)heroBody.append(window.studyFriendOsce.joinLink());
    if(catalogProfile){
-    const actions=el("div","catalog-hero-actions");
-    if(depth)actions.append(link("button secondary","Back to "+(depth===1?"universities":chain.at(-2).name),pathURL(ids.slice(0,-1))));
-    catalogChrome(true,actions);
-    heroBody.append(actions);
+    catalogChrome(true);
+    if(depth){
+     const actions=el("div","catalog-hero-actions");
+     actions.append(link("button secondary","Back to "+(depth===1?"universities":chain.at(-2).name),pathURL(ids.slice(0,-1))));
+     heroBody.append(actions);
+    }
    }
    hero.append(heroBody);view.append(hero);
    const head=el("div","section-head");head.append(el("h2","",levels[depth][3]),el("span","count",list.length+" available"));view.append(head);
