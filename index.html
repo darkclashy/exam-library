@@ -790,6 +790,15 @@ body[data-cosmetic-cursor="one-piece-shanks-pointer"],.reward-preview[data-previ
 .rail-actions :is(.rail-action,.reward-entry){appearance:none;display:flex;align-items:center;gap:10px;width:100%;min-height:39px;text-align:start;text-decoration:none;box-shadow:none;padding:9px 12px;border:1px solid transparent;border-radius:9px;background:transparent;color:#e5eee7;font:700 .83rem/1.3 system-ui;cursor:pointer}
 .rail-actions :is(.rail-action,.reward-entry):hover{background:#24463c;border-color:#496a59;box-shadow:none}
 .rail-actions .rail-action>span{display:inline-grid;place-items:center;width:20px;font-size:1rem;color:#a7c5b8;flex:none}
+/* Only the glyph has a fixed width; let this text use the sidebar column. */
+.rail-actions #library-friends > .study-tool-icon{width:20px;height:20px;flex:none;color:inherit}
+.rail-actions #library-friends > .study-tool-label{
+ display:inline;width:auto;min-width:max-content;color:inherit;overflow:visible;white-space:nowrap;
+}
+.rail-actions #library-friends > .study-friend-badge:not([hidden]){
+ width:auto;min-width:1.25em;padding:0 .25em;font-size:.72em;
+}
+
 .rail-actions .reward-entry:before{content:"◇";display:inline-grid;place-items:center;width:20px;font-size:1.1rem;color:#a7c5b8;flex:none}
 .rail-actions :is(.rail-action,.reward-entry):focus-visible{outline:2px solid #a8d6bb;outline-offset:1px}
 #student-menu-open{display:none}
@@ -845,7 +854,13 @@ body[data-cosmetic-cursor="one-piece-shanks-pointer"],.reward-preview[data-previ
 .library-profile-actions{justify-content:flex-end}
 .catalog-hero-actions{margin-block-start:10px}
 .catalog-hero-actions #student-menu-open{display:inline-flex}
-#catalog-appearance:not([hidden]){margin-block:0 12px}
+#catalog-appearance:not([hidden]){margin-block:0 6px}
+#catalog-appearance #global-minecraft .voxel-toggle-label{display:inline}
+#library-profile .profile-banner-open{
+ appearance:none;border:0;background:none;color:inherit;font:inherit;
+ padding:0;text-align:start;cursor:pointer;justify-self:start;border-radius:9px;
+}
+#library-profile .profile-banner-open:hover .profile-name-line strong{text-decoration:underline;text-underline-offset:3px}
 #catalog-appearance[hidden]{display:none}
 #library-profile .profile-hero{
  position:relative;isolation:isolate;overflow:hidden;display:grid;
@@ -1948,9 +1963,9 @@ html[data-theme="minecraft"] :is(.tile-card,.osce-card){border-top-color:#9db95f
 <a class="brand" href="#/"><span class="brandmark" aria-hidden="true">✳</span><span>Exam Library<small>UNIVERSITY STUDY HUB</small></span></a>
 <div class="rail-caption">YOUR STUDY PATH</div><nav id="path" aria-label="Study path"></nav>
 <div id="rail-action-dock"><nav class="rail-actions" id="rail-actions" aria-label="Student tools">
-<button class="rail-action" id="library-friends" type="button" hidden><span aria-hidden="true">♧</span><span class="study-tool-label">Friends</span></button>
+<div id="catalog-appearance" aria-label="Appearance" hidden></div>
+<button class="rail-action" id="library-friends" type="button" hidden><svg class="study-tool-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 20v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM17 4a3 3 0 0 1 0 6m1 4a4 4 0 0 1 3 4v2"/></svg><span class="study-tool-label">Friends</span><span class="study-friend-badge" hidden></span></button>
 <button class="rail-action" id="library-pomodoro" type="button" aria-haspopup="dialog"><span aria-hidden="true">◷</span>Pomodoro timer</button>
-<button class="rail-action" id="profile-open" type="button"><span aria-hidden="true">◉</span>Profile</button>
 <div id="rail-shop"></div>
 <button class="rail-action" id="settings-open" type="button"><span aria-hidden="true">⚙</span>Settings</button>
 </nav></div>
@@ -1962,7 +1977,7 @@ html[data-theme="minecraft"] :is(.tile-card,.osce-card){border-top-color:#9db95f
 <div id="sync-status" role="status"></div><div id="view"></div>
 <footer>University Exam Library <span>Independent student study project</span></footer>
 </main>
-<dialog id="student-menu" aria-labelledby="student-menu-title"><div class="dialog-top"><h2 id="student-menu-title">Student tools</h2><form method="dialog"><button class="button secondary">Close</button></form></div><div id="catalog-appearance" aria-label="Appearance" hidden></div><div id="study-tools-menu" class="study-tools-menu" hidden></div><div id="student-menu-dock"></div><button class="button secondary library-install-cta" type="button" data-library-install aria-haspopup="dialog">Install Exam Library</button></dialog>
+<dialog id="student-menu" aria-labelledby="student-menu-title"><div class="dialog-top"><h2 id="student-menu-title">Student tools</h2><form method="dialog"><button class="button secondary">Close</button></form></div><div id="study-tools-menu" class="study-tools-menu" hidden></div><div id="student-menu-dock"></div><button class="button secondary library-install-cta" type="button" data-library-install aria-haspopup="dialog">Install Exam Library</button></dialog>
 <dialog id="library-install-guide" aria-labelledby="library-install-title" aria-describedby="library-install-steps"><h2 id="library-install-title">Install Exam Library</h2><p id="library-install-steps"></p><small>Your account and saved progress are the same. Studying still needs an internet connection.</small><form class="actions" method="dialog"><button type="submit" class="button secondary" autofocus>Got it</button></form></dialog>
 <dialog id="student-panel" aria-labelledby="student-panel-title"></dialog>
 <dialog id="guest-study-dialog" aria-labelledby="guest-study-title" aria-describedby="guest-study-copy">
@@ -3335,7 +3350,7 @@ window.studyProfile=(()=>{
  function toAccount(mode){
   panel.close();window.accounts?.open(mode)
  }
- function profileHero(user,wallet,compact=false){
+ function profileHero(user,wallet,compact=false,openFromBanner=false){
   const hero=E(compact?"button":"header",null,compact?"profile-hero mini-profile-button":"profile-hero"),bg=wallet?.equipped?.background;
   if(compact){
    hero.id="mini-profile-open";
@@ -3350,7 +3365,14 @@ window.studyProfile=(()=>{
    const image=E("img",null,"profile-background-image");
    image.alt="";const url="/study-api/rewards/background?v="+encodeURIComponent(revision);if(window.pagesAssets?.active())window.pagesAssets.showImage(image,url,true);else image.src=url;hero.append(image)
   }
-  const who=E("div",null,"profile-who"),avatar=E("span",user.slice(0,2).toUpperCase(),"profile-avatar");
+  const who=E(openFromBanner?"button":"div",null,"profile-who"+(openFromBanner?" profile-banner-open":""));
+  if(openFromBanner){
+   who.id="library-profile-open";who.type="button";
+   who.setAttribute("aria-label","Open profile for @"+user);
+   who.setAttribute("aria-haspopup","dialog");
+   who.addEventListener("click",()=>open("profile"));
+  }
+  const avatar=E("span",user.slice(0,2).toUpperCase(),"profile-avatar");
   const avatarRevision=Number(wallet?.avatarImageRevision)||0;
   if(wallet?.equipped?.avatar==="custom-avatar"&&avatarRevision>0){
    const image=E("img",null,"profile-avatar-image");image.alt="";
@@ -3358,7 +3380,7 @@ window.studyProfile=(()=>{
    avatar.append(image);
   }
   avatar.setAttribute("aria-hidden","true");
-  const details=E("div",null,"profile-info"),line=E("div",null,"profile-name-line");
+  const details=E("span",null,"profile-info"),line=E("span",null,"profile-name-line");
   line.append(E("strong","@"+user));
   const badge=window.studyRewards?.badgeById?.(wallet?.equipped?.badge);
   if(badge){const icon=E("span",badge.icon||"✦","profile-badge");if(badge.art)icon.dataset.badgeArt=badge.art;icon.setAttribute("role","img");icon.setAttribute("aria-label",badge.name+" badge");line.append(icon)}
@@ -3386,7 +3408,7 @@ window.studyProfile=(()=>{
   if(librarySignature===signature)return;
   librarySignature=signature;
   const activeControl=document.activeElement,focused=activeControl?.id,quickFocus=quickActions?.contains(activeControl);
-  const hero=profileHero(user,wallet),extras=E("div",null,"library-profile-extras");
+  const hero=profileHero(user,wallet,false,true),extras=E("div",null,"library-profile-extras");
   const settings=btn("Account settings",()=>open("account"));
   settings.id="library-profile-settings";
   const buttons=E("div",null,"library-profile-actions");buttons.append(settings);
@@ -3395,6 +3417,7 @@ window.studyProfile=(()=>{
   placeQuickActions();
   if(quickFocus&&activeControl.isConnected)activeControl.focus({preventScroll:true});
   if(focused==="library-profile-settings")settings.focus({preventScroll:true});
+  if(focused==="library-profile-open")hero.querySelector(".profile-banner-open")?.focus({preventScroll:true});
   if(headerProfile){
    const compact=profileHero(user,wallet,true);
    headerProfile.replaceChildren(compact);headerProfile.hidden=false;
@@ -3477,7 +3500,6 @@ window.studyProfile=(()=>{
  }
  menuBtn.addEventListener("click",()=>{menuDock.append(rail);if(!mobile.open)mobile.showModal()});
  mobile.addEventListener("close",()=>{if(!mobile.open)railDock.append(rail)});
- $("#profile-open").addEventListener("click",()=>open("profile"));
  $("#settings-open").addEventListener("click",()=>open("account"));
  document.querySelector("#rail-shop").addEventListener("click",()=>{if(mobile.open)closeMenu()},true);
  panel.addEventListener("close",()=>{if(!panel.open){
