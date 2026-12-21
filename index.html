@@ -834,8 +834,19 @@ body[data-cosmetic-cursor="one-piece-shanks-pointer"],.reward-preview[data-previ
 @media(max-width:520px){.student-section-grid,.student-achievements{grid-template-columns:minmax(0,1fr)}.student-metric{padding:7px}.profile-avatar{width:55px;height:55px}}
 
 /* The full signed-in profile only appears on the library front page. */
-#library-profile[hidden],body:not(.library-home) #library-profile,#header-profile[hidden],.library-home #header-profile{display:none!important}
-#library-profile{padding-top:clamp(14px,2.3vw,29px)}
+#library-profile[hidden],body:not(.library-profile-flow) #library-profile,#header-profile[hidden],.library-home #header-profile{display:none!important}
+/* Use the banner instead of a second header on signed-in catalog pages. */
+.library-profile-flow #main > .top{display:none}
+#library-profile{padding-block:clamp(20px,3vw,42px) clamp(12px,2vw,24px)}
+#profile-quick-actions,.header-slot{display:contents}
+.library-profile-actions,.catalog-hero-actions,#catalog-appearance:not([hidden]){
+ display:flex;flex-wrap:wrap;align-items:center;gap:7px;
+}
+.library-profile-actions{justify-content:flex-end}
+.catalog-hero-actions{margin-block-start:10px}
+.catalog-hero-actions #student-menu-open{display:inline-flex}
+#catalog-appearance:not([hidden]){margin-block:0 12px}
+#catalog-appearance[hidden]{display:none}
 #library-profile .profile-hero{
  position:relative;isolation:isolate;overflow:hidden;display:grid;
  grid-template-columns:minmax(0,1fr) minmax(330px,49%);align-items:end;
@@ -1947,11 +1958,11 @@ html[data-theme="minecraft"] :is(.tile-card,.osce-card){border-top-color:#9db95f
 </aside>
 <main id="main" tabindex="-1">
 <section id="library-profile" aria-label="Your profile" hidden></section>
-<div class="top"><nav id="crumbs" aria-label="Breadcrumb"></nav><div id="workspace-tools" hidden></div><div class="header-tools"><div id="header-profile" hidden></div><button id="header-wallet" class="button secondary header-wallet" type="button" hidden aria-label="Coin wallet"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 8V6a2 2 0 0 0-2-2H6a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h12a2 2 0 0 0 2-2v-2M3 7c0 .6.5 1 1.2 1H20a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-4a4 4 0 0 1 0-8"/><path d="M16 12h.01" stroke-width="3"/></svg><span id="header-wallet-balance">—</span></button><button id="theme-toggle" class="button secondary theme-toggle" type="button" aria-label="Dark mode" aria-pressed="false" title="Switch to dark mode"><span aria-hidden="true">☾</span></button><button id="student-menu-open" class="button secondary" type="button" aria-haspopup="dialog">Menu</button><button id="global-minecraft" class="button secondary" type="button" data-global-minecraft aria-label="Minecraft" title="Minecraft theme"><span class="voxel-cube" aria-hidden="true"></span><span class="voxel-toggle-label">Minecraft</span></button><button id="guest-brainrot" class="button secondary" type="button" hidden>Brainrot</button><button id="pomodoro-guest" class="button secondary" type="button" aria-label="Pomodoro timer" title="Pomodoro timer">Timer</button><div id="account-nav" class="account-nav" hidden></div></div></div>
+<div class="top"><nav id="crumbs" aria-label="Breadcrumb"></nav><div id="workspace-tools" hidden></div><div class="header-tools"><div id="header-profile" hidden></div><div id="profile-quick-actions"><button id="header-wallet" class="button secondary header-wallet" type="button" hidden aria-label="Coin wallet"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 8V6a2 2 0 0 0-2-2H6a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h12a2 2 0 0 0 2-2v-2M3 7c0 .6.5 1 1.2 1H20a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-4a4 4 0 0 1 0-8"/><path d="M16 12h.01" stroke-width="3"/></svg><span id="header-wallet-balance">—</span></button></div><span id="header-theme-slot" class="header-slot"><button id="theme-toggle" class="button secondary theme-toggle" type="button" aria-label="Dark mode" aria-pressed="false" title="Switch to dark mode"><span aria-hidden="true">☾</span></button></span><span id="header-menu-slot" class="header-slot"><button id="student-menu-open" class="button secondary" type="button" aria-haspopup="dialog">Menu</button></span><span id="header-minecraft-slot" class="header-slot"><button id="global-minecraft" class="button secondary" type="button" data-global-minecraft aria-label="Minecraft" title="Minecraft theme"><span class="voxel-cube" aria-hidden="true"></span><span class="voxel-toggle-label">Minecraft</span></button></span><button id="guest-brainrot" class="button secondary" type="button" hidden>Brainrot</button><button id="pomodoro-guest" class="button secondary" type="button" aria-label="Pomodoro timer" title="Pomodoro timer">Timer</button><div id="account-nav" class="account-nav" hidden></div></div></div>
 <div id="sync-status" role="status"></div><div id="view"></div>
 <footer>University Exam Library <span>Independent student study project</span></footer>
 </main>
-<dialog id="student-menu" aria-labelledby="student-menu-title"><div class="dialog-top"><h2 id="student-menu-title">Student tools</h2><form method="dialog"><button class="button secondary">Close</button></form></div><div id="study-tools-menu" class="study-tools-menu" hidden></div><div id="student-menu-dock"></div><button class="button secondary library-install-cta" type="button" data-library-install aria-haspopup="dialog">Install Exam Library</button></dialog>
+<dialog id="student-menu" aria-labelledby="student-menu-title"><div class="dialog-top"><h2 id="student-menu-title">Student tools</h2><form method="dialog"><button class="button secondary">Close</button></form></div><div id="catalog-appearance" aria-label="Appearance" hidden></div><div id="study-tools-menu" class="study-tools-menu" hidden></div><div id="student-menu-dock"></div><button class="button secondary library-install-cta" type="button" data-library-install aria-haspopup="dialog">Install Exam Library</button></dialog>
 <dialog id="library-install-guide" aria-labelledby="library-install-title" aria-describedby="library-install-steps"><h2 id="library-install-title">Install Exam Library</h2><p id="library-install-steps"></p><small>Your account and saved progress are the same. Studying still needs an internet connection.</small><form class="actions" method="dialog"><button type="submit" class="button secondary" autofocus>Got it</button></form></dialog>
 <dialog id="student-panel" aria-labelledby="student-panel-title"></dialog>
 <dialog id="guest-study-dialog" aria-labelledby="guest-study-title" aria-describedby="guest-study-copy">
@@ -3260,6 +3271,15 @@ window.studyProfile=(()=>{
  const panel=$("#student-panel"),mobile=$("#student-menu"),rail=$("#rail-actions");
  const railDock=$("#rail-action-dock"),menuDock=$("#student-menu-dock"),menuBtn=$("#student-menu-open");
  const libraryProfile=$("#library-profile"),headerProfile=$("#header-profile");
+ const quickActions=$("#profile-quick-actions"),quickHome=quickActions?.parentElement;
+ function placeQuickActions(){
+  if(!quickActions||!quickHome)return;
+  const user=window.accounts?.username();
+  const slot=user&&document.body.classList.contains("library-profile-flow")?
+    libraryProfile?.querySelector(".library-profile-actions"):null;
+  if(slot){if(quickActions.parentElement!==slot)slot.insertBefore(quickActions,slot.firstChild);}
+  else if(quickActions.parentElement!==quickHome)quickHome.insertBefore(quickActions,headerProfile?.nextSibling||null);
+ }
  const labels={profile:"Your profile",account:"Settings",progress:"Settings",achievements:"Settings",directory:"Settings"};
  const sections=[["account","Account"],["progress","View progress"],["achievements","Stats & achievements"]];
  const canViewAccounts=(user,wallet)=>user==="darkclashy"&&wallet?.admin===true;
@@ -3357,6 +3377,7 @@ window.studyProfile=(()=>{
   if(!libraryProfile)return;
   const user=window.accounts?.username();
   if(!user){
+   placeQuickActions();
    for(const area of [libraryProfile,headerProfile])if(area){area.hidden=true;area.replaceChildren()}
    librarySignature="";return
   }
@@ -3364,12 +3385,15 @@ window.studyProfile=(()=>{
   const signature=JSON.stringify([user,wallet?.admin,wallet?.equipped,wallet?.profileImageRevision,wallet?.avatarImageRevision,wallet?.streak,totals,window.studyRewards?.badgeById?.(wallet?.equipped?.badge)]);
   if(librarySignature===signature)return;
   librarySignature=signature;
-  const focused=document.activeElement?.id;
+  const activeControl=document.activeElement,focused=activeControl?.id,quickFocus=quickActions?.contains(activeControl);
   const hero=profileHero(user,wallet),extras=E("div",null,"library-profile-extras");
   const settings=btn("Account settings",()=>open("account"));
   settings.id="library-profile-settings";
-  extras.append(summary(totals,wallet),settings);
+  const buttons=E("div",null,"library-profile-actions");buttons.append(settings);
+  extras.append(summary(totals,wallet),buttons);
   hero.append(extras);libraryProfile.replaceChildren(hero);libraryProfile.hidden=false;
+  placeQuickActions();
+  if(quickFocus&&activeControl.isConnected)activeControl.focus({preventScroll:true});
   if(focused==="library-profile-settings")settings.focus({preventScroll:true});
   if(headerProfile){
    const compact=profileHero(user,wallet,true);
@@ -3464,7 +3488,7 @@ window.studyProfile=(()=>{
  window.addEventListener("study-rewards-change",()=>{renderLibraryProfile();if(panel.open&&(active==="profile"||active==="achievements"||active==="account"&&!panel.querySelector(".account-private-gifts")&&window.studyRewards?.privateGiftControls?.()||directoryAllowed!==canViewAccounts(window.accounts?.username(),window.studyRewards?.getWallet?.())))draw()});
  window.addEventListener("hashchange",renderLibraryProfile);
  window.accounts?.ready().then(renderLibraryProfile);
- return {open}
+ return {open,placeQuickActions}
 })();
 </script>
 <script>"use strict";
@@ -9515,6 +9539,21 @@ function parseRoute(){
  }
  return {chain,list,section:chain.length===4?ids[4]:"",station:ids[5]||"",topic:ids[6]||""};
 }
+// Hold the controls even while replacing the current catalog route's hero.
+const catalogChromeControls={theme:$("#theme-toggle"),minecraft:$("#global-minecraft"),menu:$("#student-menu-open")};
+// Keep the same controls and listeners when the catalog row moves out of the way.
+function catalogChrome(active,menuSlot=null){
+ document.body.classList.toggle("library-profile-flow",active);
+ window.studyProfile?.placeQuickActions?.();
+ const appearance=$("#catalog-appearance");
+ if(appearance)appearance.hidden=!active;
+ const move=(item,slot)=>{
+  if(item&&slot&&item.parentElement!==slot)slot.append(item);
+ };
+ move(catalogChromeControls.theme,active?appearance:$("#header-theme-slot"));
+ move(catalogChromeControls.minecraft,active?appearance:$("#header-minecraft-slot"));
+ move(catalogChromeControls.menu,active?menuSlot:$("#header-menu-slot"));
+}
 function draw(){
  window.studyNavMotion?.capture();
  window.studyGrowth?.reset();
@@ -9528,6 +9567,7 @@ function draw(){
  const miniMockRoute=/^#\/mini-mock\/([^/]+)$/.exec(location.hash);
  const friendOsceRoute=window.studyFriendOsce?.active(location.hash);
  if((miniMockRoute&&window.studyMiniMock)||friendOsceRoute){
+   catalogChrome(false);
    window.studyBrainrot?.workspace(null);window.studyNavMotion?.clear();
    const view=$("#view"),toolbar=$("#workspace-tools"),crumbs=$("#crumbs");
    document.body.classList.remove("study-full","library-home");delete document.body.dataset.studyBlock;
@@ -9544,6 +9584,7 @@ function draw(){
    return;
  }
  if(location.hash==="#/admin/accounts"&&window.studyAdminDashboard){
+   catalogChrome(false);
    window.studyBrainrot?.workspace(null);
    window.studyNavMotion?.clear();
    const view=$("#view"),toolbar=$("#workspace-tools"),crumbs=$("#crumbs");
@@ -9557,6 +9598,8 @@ function draw(){
  const {chain,list,section,station,topic}=parseRoute(), ids=chain.map(x=>x.id);
  const depth=chain.length,current=chain.at(-1), crumbs=$("#crumbs"), path=$("#path"),view=$("#view");
  const workspace=depth===4, toolbar=$("#workspace-tools");
+ const catalogProfile=!workspace&&Boolean(libraryAccount);
+ if(!catalogProfile)catalogChrome(false);
  document.body.classList.toggle("study-full",workspace);
  document.body.classList.toggle("library-home",depth===0);
  if(workspace)document.body.dataset.studyBlock=current.id;else delete document.body.dataset.studyBlock;
@@ -9588,6 +9631,12 @@ function draw(){
    if(!libraryAccount&&depth===0)heroBody.append(el("p","guest-welcome","Study OSCE stations or try 10 MCQs per block without an account. Log in when you want to save your progress."));
    if(depth===0&&window.libraryInstall)heroBody.append(window.libraryInstall.button());
    if(depth===0&&window.studyFriendOsce)heroBody.append(window.studyFriendOsce.joinLink());
+   if(catalogProfile){
+    const actions=el("div","catalog-hero-actions");
+    if(depth)actions.append(link("button secondary","Back to "+(depth===1?"universities":chain.at(-2).name),pathURL(ids.slice(0,-1))));
+    catalogChrome(true,actions);
+    heroBody.append(actions);
+   }
    hero.append(heroBody);view.append(hero);
    const head=el("div","section-head");head.append(el("h2","",levels[depth][3]),el("span","count",list.length+" available"));view.append(head);
    const cards=el("div","cards");
