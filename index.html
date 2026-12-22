@@ -2034,7 +2034,7 @@ html[data-theme="minecraft"] :is(.tile-card,.osce-card){border-top-color:#9db95f
  function setAuthenticated(value){signedIn=value===true;}
  const apiPath=p=>p.startsWith("/study-api/");
  function protectedPath(p){
-  return apiPath(p)||/^\/(?:amb-|pediatrics-|imd-|obgyn-|med471-|pod-|msi-|bep-)[a-z0-9][a-z0-9./_-]*$/i.test(p)&&!p.endsWith(".html");
+  return apiPath(p)||/^\/(?:amb-|pediatrics-|imd-|obgyn-|med471-|pod-|msi-|bep-|git-)[a-z0-9][a-z0-9./_-]*$/i.test(p)&&!p.endsWith(".html");
  }
  function route(input){
   if(typeof input!=="string"||!input.startsWith("/")||input.startsWith("//"))return null;
