@@ -7306,11 +7306,12 @@ window.ambMcq=(()=>{
   return r;
  }
  function keyLabel(q){
-  return q.review?.status?.startsWith("source-keyed")?"PDF key":q.review?.status==="corrected"?"Corrected key":q.review?"Reviewed key":q.auditReason?"Reviewed key":"PDF key";
+  return q.sourceGenerated?"AI-generated practice key":q.review?.status?.startsWith("source-keyed")?"PDF key":q.review?.status==="corrected"?"Corrected key":q.review?"Reviewed key":q.auditReason?"Reviewed key":"PDF key";
  }
  function auditSource(n,q){
   const review=q.review;
   if(!review)return;
+  if(q.sourceGenerated)return; // original note shown separately below, never interpreted as a new choice letter
   const details=el("details",null,"ambmc-source-detail");details.append(el("summary","Original PDF key and source notes"));
   const original=q.options.find(o=>pickOption(o)===review.original);
   details.append(el("p",review.original?"Original PDF key: "+review.original+(original?". "+original.text:"")+".":"The PDF had no single recorded answer."));
@@ -7332,7 +7333,7 @@ window.ambMcq=(()=>{
   n.setAttribute("aria-label","Answer feedback");
   const status=q.review?(key?(wrong?"Incorrect":selected?"Correct":"Unanswered")+" · "+keyLabel(q):"Review only · Not scored"):!key?"Review only · Not scored":q.auditReason?(wrong?"Incorrect · Different from the reviewed key":selected?"Correct · Matches the reviewed key":"Unanswered · Reviewed key"):wrong?"Incorrect · Different from the PDF key":selected?"Correct · Matches the PDF key":"Unanswered · PDF key";
   const h=el("h3",status,wrong?"ambmc-bad":key&&selected?"ambmc-good":null);h.tabIndex=-1;n.append(h);
-  if(reported)n.append(el("p",(q.review?.status?.startsWith("source-keyed")?"Reported answer: ":q.review?.status==="corrected"?"Corrected answer: ":q.review||q.auditReason?"Reviewed answer: ":"Reported answer: ")+key+". "+reported.text,"ambmc-key-answer"));
+  if(reported)n.append(el("p",(q.sourceGenerated?"Reconstructed answer: ":q.review?.status?.startsWith("source-keyed")?"Reported answer: ":q.review?.status==="corrected"?"Corrected answer: ":q.review||q.auditReason?"Reviewed answer: ":"Reported answer: ")+key+". "+reported.text,"ambmc-key-answer"));
   else n.append(el("p",q.auditReason?"The answer key was set aside after review.":"The supplied PDF does not provide a scorable key for this question."));
   const reasoning=reviewedReasoning(q);
   if(q.review){n.append(el("h4",q.review.status?.startsWith("source-keyed")?"Source-key explanation":q.review.status==="corrected"?"Why the PDF key was corrected":key?"Why this is the best answer":"Why this is not scored"));lines(n,q.review.why);auditSource(n,q)}
@@ -7372,7 +7373,19 @@ window.ambMcq=(()=>{
    }
    n.append(appearances);
   }
-  n.append(el("p","Student exam-recall key, not a clinically validated answer bank.","ambmc-feedback-caption"));
+  if(q.sourceGenerated){
+   n.append(el("h4","AI-generated practice · source reconstruction"),el("p",q.sourceGenerated.notice),el("p",q.sourceGenerated.keyChange,"ambmc-key-answer"));
+   const originalHref="#/"+routeState().slice(0,5).map(encodeURIComponent).join("/")+"/question/"+encodeURIComponent(q.sourceGenerated.originalId);
+   n.append(back("View original review-only recall",originalHref));
+  }else if(q.review?.status==="corrected"&&q.review.original&&key&&q.review.original!==key){
+   const oldOption=q.options.find(o=>pickOption(o)===q.review.original);
+   n.append(el("h4","PDF answer corrected"),el("p","Original PDF key: "+q.review.original+(oldOption?" · "+oldOption.text:"")+" → Corrected: "+key+(reported?" · "+reported.text:""),"ambmc-key-answer"));
+  }
+  if(q.generatedPracticeId){
+   const derivedHref="#/"+routeState().slice(0,5).map(encodeURIComponent).join("/")+"/question/"+encodeURIComponent(q.generatedPracticeId);
+   n.append(back("Practice the AI-reconstructed question",derivedHref,"button ambmc-accent"));
+  }
+  n.append(el("p",q.sourceGenerated?"AI-generated learning question checked against the source concept; not a past-paper question.":"Student exam-recall key, not a clinically validated answer bank.","ambmc-feedback-caption"));
   if(q.id?.startsWith("med471-")&&q.sourceLabel)n.append(el("p",q.sourceLabel,"ambmc-feedback-caption"));
   const actions=medActions(q);
   const lecture=lectureSource(q);if(lecture)actions.append(lecture);
@@ -7388,8 +7401,9 @@ window.ambMcq=(()=>{
   const card=el("article",null,"ambmc-card ambmc-question-card");
   const head=el("div",null,"mcqb-question-head"), priority=marks?.picker(q.id);
   if(number!==undefined)head.append(el("p","Question "+number,"ambmc-kicker"));
-  if(practice){
+  if(practice||q.sourceGenerated){
    const meta=el("div",null,"ambmc-source-meta");
+   if(q.sourceGenerated)meta.append(el("span","AI-generated practice · reconstructed recall","ambmc-source-pill"));
    const count=q.occurrences?.length??0;
    if(q.id?.startsWith("surgery-")&&q.repetitions)meta.append(el("span",q.repetitions+" reported appearance"+(q.repetitions===1?"":"s"),"ambmc-source-pill"));
    if(count)meta.append(el("span",count+" source "+(count===1?"entry":"entries"),"ambmc-source-pill"));
@@ -7462,7 +7476,7 @@ window.ambMcq=(()=>{
   const h=pane.querySelector("h2, h1");h?.setAttribute("tabindex","-1");h?.focus({preventScroll:true});
   const sc=pane.closest(".ambmc-pane,.amb-scroll,.study-content,.study-empty,.study-view");if(sc&&sc!==pane)sc.scrollTop=0;
  }
- const shortcutNames={new:"New questions",solved:"Questions solved",keyed:"All PDF-keyed questions",review:"Review-only bank",missed:"Review Incorrect Questions"};
+ const shortcutNames={reconstructed:"AI-reconstructed practice",new:"New questions",solved:"Questions solved",keyed:"All PDF-keyed questions",review:"Review-only bank",missed:"Review Incorrect Questions"};
  const retryKey="__reviewRetry";
  const retryDue=(progress,q)=>window.ExamReviewRetry?.isDue(progress[retryKey],q.id)??true;
  const topicLabels={
@@ -7536,7 +7550,7 @@ window.ambMcq=(()=>{
  function dashboard(root,ctx,data,spec){
   const cfg=ctx.cfg,SPECS=cfg.specs;
   const bank=bankOf(data,cfg), progress=read(cfg.practice), total=progressFor(bank,progress);
-  const keyed=bank.filter(validKey).length, review=bank.length-keyed;
+  const keyed=bank.filter(validKey).length, review=bank.length-keyed, generated=bank.filter(q=>q.sourceGenerated).length;
   const bar=el("header",null,"ambmc-board-bar");
   const due=bank.filter(q=>validKey(q)&&practiceResult(q,progress)==="wrong"&&retryDue(progress,q)).length;
   const right=controls(back("Review Incorrect Questions ("+fmt(due)+" due)",nav(ctx,["practice","missed"]),"button ambmc-missed-button"));
@@ -7564,8 +7578,9 @@ window.ambMcq=(()=>{
    const cell=el("div",null,"ambmc-stat");cell.append(el("span",label),el("strong",value),el("small",hint,"interface-native interface-metric-hint"));stats.append(cell)
   }
   const source=el("section",null,"ambmc-card ambmc-source-panel");
-  source.append(el("h2",(data.stats?.pages||(cfg.id==="amb"?267:0))?"Built from the "+(data.stats?.pages||267)+"-page "+cfg.name+" "+modeName(cfg)+" compilation":cfg.name+" "+modeName(cfg)+" compilation"),el("p",fmt(keyed)+(cfg.id==="med471"?" reviewed and scored questions; ":" PDF-keyed questions and ")+fmt(review)+" review-only entries. The source is a student recall collection, not a validated clinical key."+(data.stats?.duplicateEntries?" "+fmt(data.stats.duplicateEntries)+" duplicate entries merged; other PDF appearances are linked in feedback.":"")),
-   controls(grouped(cfg)?back("New questions ("+fmt(bank.filter(q=>validKey(q)&&!practiceResult(q,progress)).length)+")",nav(ctx,["practice","new"]),"button primary"):back("All PDF-keyed ("+fmt(keyed)+")",nav(ctx,["practice","keyed"])),back("Review-only bank ("+fmt(review)+")",nav(ctx,["practice","review"]),"button ambmc-missed-button"),...(data.sourceFiles?.length?data.sourceFiles.map(f=>external(f.label||"PDF pp. "+f.first+"–"+f.last,f.url)):data.sourceUnavailable?[]:[external("Open source PDF",cfg.pdf)]),...((linkedDeck(cfg)||cfg.id==="med471"||cfg.visual&&data.ankiAvailable)?[btn("Anki flashcards",()=>openAnki(undefined,cfg.id))]:[])));
+  source.append(el("h2",(data.stats?.pages||(cfg.id==="amb"?267:0))?"Built from the "+(data.stats?.pages||267)+"-page "+cfg.name+" "+modeName(cfg)+" compilation":cfg.name+" "+modeName(cfg)+" compilation"),el("p",fmt(keyed-generated)+(cfg.id==="med471"?" reviewed and scored questions; ":" PDF-keyed questions and ")+fmt(review)+" review-only entries."+(generated?" "+fmt(generated)+" clearly labelled AI-reconstructed practice questions.":"")+" The source is a student recall collection, not a validated clinical key."+(data.stats?.duplicateEntries?" "+fmt(data.stats.duplicateEntries)+" duplicate entries merged; other PDF appearances are linked in feedback.":"")),
+   controls(grouped(cfg)?back("New questions ("+fmt(bank.filter(q=>validKey(q)&&!practiceResult(q,progress)).length)+")",nav(ctx,["practice","new"]),"button primary"):back("All PDF-keyed ("+fmt(keyed-generated)+")",nav(ctx,["practice","keyed"])),back("Review-only bank ("+fmt(review)+")",nav(ctx,["practice","review"]),"button ambmc-missed-button"),...(data.sourceFiles?.length?data.sourceFiles.map(f=>external(f.label||"PDF pp. "+f.first+"–"+f.last,f.url)):data.sourceUnavailable?[]:[external("Open source PDF",cfg.pdf)]),...((linkedDeck(cfg)||cfg.id==="med471"||cfg.visual&&data.ankiAvailable)?[btn("Anki flashcards",()=>openAnki(undefined,cfg.id))]:[])));
+  if(generated)source.append(controls(back("AI-reconstructed practice ("+fmt(generated)+")",nav(ctx,["practice","reconstructed"]),"button ambmc-accent")));
   if(cfg.block==="hns"&&typeof data.sourceNotice==="string"&&data.sourceNotice.trim())source.append(el("p",data.sourceNotice,"ambmc-feedback-caption"));
   if(cfg.ospe)source.append(el("p","Identify what is shown, then answer the related questions. Original labels and annotated figures are held for review."),
    ...(!cfg.year3&&bank.some(q=>q.stationId)?[controls(back("Browse visual stations",nav(ctx,["stations"]),"button ambmc-accent"))]:[]));
@@ -7679,7 +7694,7 @@ window.ambMcq=(()=>{
  function ospeStations(root,ctx,data){
   const rows=bankOf(data,ctx.cfg),groups=new Map();
   for(const q of rows){
-   if(!q.stationId)continue;
+   if(!q.stationId||q.sourceGenerated)continue;
    if(!groups.has(q.stationId))groups.set(q.stationId,{id:q.stationId,title:q.stationTitle||q.topic,rows:[]});
    groups.get(q.stationId).rows.push(q);
   }
@@ -7754,12 +7769,13 @@ window.ambMcq=(()=>{
   let qs=bank.filter(q=>{
    if(stationId)return q.stationId===stationId;
    if(questionId)return q.id===questionId;
+   if(spec==="reconstructed")return Boolean(q.sourceGenerated);
    if(spec==="new")return Boolean(validKey(q))&&!practiceResult(q,progress);
    if(spec==="solved")return practiceResult(q,progress)==="right";
    if(freshOnly&&practiceResult(q,progress))return false;
    if(inRetryLane)return Boolean(validKey(q))&&practiceResult(q,progress)==="wrong"&&(includeUpcoming||retryDue(progress,q));
    if(spec==="review")return !validKey(q);
-   if(spec==="keyed")return Boolean(validKey(q));
+   if(spec==="keyed")return Boolean(validKey(q))&&!q.sourceGenerated;
    return (!spec||q.specialty===spec)&&(systemsAsTopics||!topic||topicOf(q)===topic);
   });
   if(!stationId&&typeof resume?.id==="string"&&Array.isArray(resume.queue)&&resume.queue.length<=4000&&(!questionId||questionId===resume.id)){
