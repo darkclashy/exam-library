@@ -1968,8 +1968,6 @@ html[data-theme="minecraft"] body.library-home footer {
 :root[data-preset-theme="custom"][data-custom-wire="on"] body,:root[data-preset-theme="custom"][data-custom-wire="on"] body :is(.study-viewport,.amb-surface,.ambmc-pane){background-image:url("https://university-exam-library-w4t8u3.huedreindeer256.chatgpt.site/theme-assets/wire-grid.svg"),var(--preset-cover),var(--preset-wallpaper,none);background-size:520px 420px,cover,cover;background-repeat:repeat,no-repeat,no-repeat}
 :root[data-preset-theme="custom"][data-custom-translucent="on"] body :is(.hero,.card,.pane,.rail,.study-tools-rail,.ambmc-card,.ambmc-question-card,.ambmc-topic-card){text-shadow:0 1px 6px var(--preset-bg),0 0 2px var(--preset-bg)}
 @media(prefers-reduced-motion:no-preference){
-:root:not([data-theme-motion="off"]) body :is(.card,.ambmc-topic-card,.hero){transition:transform .16s ease,background-color .22s ease,border-color .22s ease}
-:root:not([data-theme-motion="off"]) body :is(.card,.ambmc-topic-card):hover{transform:translateY(-2px)}
 :root:not([data-theme-motion="off"]) body :is(.ambmc-meter,.growth-bar) > :is(span,i,div){transition:width .35s cubic-bezier(.2,.72,.25,1)}
 }
 
@@ -2152,6 +2150,29 @@ body[data-library-access="guest"] #header-theme-slot,body[data-library-access="g
  :root[data-preset-theme] body :is(.hero,.card,.pane,.rail,.study-tools-rail,.ambmc-card,.ambmc-topic-card,.ambmc-question-card,.top,.study-tool-list,.study-tools-menu,.study-tab-indicator){transition:none!important;animation:none!important}
 }
 :root[data-theme-motion="off"] body :is(.study-tool-list,.study-tools-menu,.study-tab-indicator){transition:none!important;animation:none!important}
+
+/* Pointer feedback for every interactive surface, independent of the theme.
+   Individual scale does not reflow adjacent rows or replace existing transforms. */
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+ :root:not([data-theme-motion="off"]):not([data-jjk-phase]) body :is(button,a.button,a.card,a.ambmc-topic-card,a.step,[role="button"],summary,.rail-action,.reward-entry,.study-tool-row,label.ambmc-option):not(:disabled,[aria-disabled="true"],[aria-hidden="true"]){
+  transition:scale .17s cubic-bezier(.2,.7,.25,1),transform .17s ease,background-color .18s ease,border-color .18s ease,box-shadow .18s ease,color .18s ease;
+  scale:1;
+ }
+ :root:not([data-theme-motion="off"]):not([data-jjk-phase]) body :is(button,a.button,a.card,a.ambmc-topic-card,a.step,[role="button"],summary,.rail-action,.reward-entry,.study-tool-row,label.ambmc-option):not(:disabled,[aria-disabled="true"],[aria-hidden="true"]):is(:hover,:focus-visible):not(:has(:is(button,a,summary):hover)){
+  scale:1.035;
+  z-index:1;
+ }
+ :root:not([data-theme-motion="off"]):not([data-jjk-phase]) body :is(a.card,a.ambmc-topic-card,[role="button"].card,.study-tool-row,.rail-action,.reward-entry,a.step,.tab):not(:disabled,[aria-disabled="true"]):is(:hover,:focus-visible){
+  scale:1.024;
+ }
+ /* Long answer options get a smaller lift so neither their neighbors nor Hide are covered. */
+ :root:not([data-theme-motion="off"]):not([data-jjk-phase]) body :is(button.ambmc-option,label.ambmc-option,.guest-answer):not(:disabled,[aria-disabled="true"]):is(:hover,:focus-visible):not(:has(input:disabled)){
+  scale:1.012;
+ }
+ :root:not([data-theme-motion="off"]):not([data-jjk-phase]) body :is(button,a.button,a.card,a.ambmc-topic-card,a.step,[role="button"],summary,.study-tool-row,.rail-action,.reward-entry,label.ambmc-option):not(:disabled,[aria-disabled="true"]):active{
+  scale:.992;
+ }
+}
 
 .question-report-dialog{width:min(640px,calc(100% - 1.25rem));max-height:calc(100dvh - 2rem);overflow:auto;color:var(--ink);background:var(--white);border:1px solid var(--line);border-radius:14px;padding:clamp(.9rem,3vw,1.4rem)}
 .question-report-dialog .dialog-top h2{margin:0}
@@ -5877,7 +5898,7 @@ window.studyTheme=(()=>{
  }
  function syncFrame(frame){
   const token=frame.dataset.studyThemeChannel;
-  if(token)frame.contentWindow?.postMessage({type:"study-theme",token,theme:active(),palette:window.studyPresets?.framePalette?.()},"*");
+  if(token)frame.contentWindow?.postMessage({type:"study-theme",token,theme:active(),palette:window.studyPresets?.framePalette?.(),motion:window.studyPresets?.motion?.()!==false},"*");
  }
  function render(theme){
   if(theme==="dark"||theme==="minecraft")root.dataset.theme=theme;else delete root.dataset.theme;
@@ -5891,7 +5912,8 @@ window.studyTheme=(()=>{
   document.querySelectorAll("[data-minecraft-toggle]").forEach(node=>node.setAttribute("aria-pressed",String(theme==="minecraft")));
   document.querySelectorAll("iframe[data-study-theme-channel]").forEach(syncFrame);
  }
- function frameBoot(token,origin,theme,palette){
+ function frameBoot(token,origin,theme,palette,motion){
+  function applyMotion(value){document.documentElement.dataset.frameMotion=value===false?"off":"on"}
   function apply(value){if(value==="dark"||value==="minecraft")document.documentElement.dataset.theme=value;else delete document.documentElement.dataset.theme}
   function paintPalette(value){
    const root=document.documentElement;
@@ -5908,10 +5930,10 @@ window.studyTheme=(()=>{
     root.style.setProperty("--preset-veil",'rgba(0,0,0,'+Math.max(0,Math.min(1,Number(value?.tint||0)/100))+')');
    }else{root.style.removeProperty("--preset-wallpaper");root.style.removeProperty("--preset-veil")};
   }
-  apply(theme);paintPalette(palette);
+  apply(theme);paintPalette(palette);applyMotion(motion);
   addEventListener("message",e=>{
    if(e.source!==parent||e.origin!==origin||e.data?.type!=="study-theme"||e.data.token!==token||!["light","dark","minecraft"].includes(e.data.theme))return;
-   apply(e.data.theme);paintPalette(e.data.palette);
+   apply(e.data.theme);paintPalette(e.data.palette);applyMotion(e.data.motion);
   });
  }
  // Target the legacy UI chrome, never invert or tint clinical images, ECG paper, or 3D canvases.
@@ -6006,12 +6028,26 @@ window.studyTheme=(()=>{
  html[data-frame-style="pokemon"] .imd-portal-top{border-top-color:#dfb96b}
  html[data-frame-style="academia"] .imd-portal-top{border-style:double;border-width:3px}
  `;
+
+ const frameHoverCss=`
+ @media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+  html:not([data-frame-motion="off"]) :is(button,a[href].tile-card,a[href].osce-card,a[href].tab-pill,[role="button"],summary):not(:disabled,[aria-disabled="true"],[aria-hidden="true"]){
+   transition:scale .17s cubic-bezier(.2,.7,.25,1),transform .17s ease,background-color .18s ease,border-color .18s ease,box-shadow .18s ease,color .18s ease;
+   scale:1;
+  }
+  html:not([data-frame-motion="off"]) :is(button,a[href].tile-card,a[href].osce-card,a[href].tab-pill,[role="button"],summary):not(:disabled,[aria-disabled="true"],[aria-hidden="true"]):is(:hover,:focus-visible):not(:has(:is(button,a,summary):hover)){
+   scale:1.03;z-index:1;
+  }
+  html:not([data-frame-motion="off"]) :is(button.mcq-option,button.option-btn,button.option-card,button[data-option],button[data-answer],button.tile-card,button.osce-card):not(:disabled,[aria-disabled="true"]):is(:hover,:focus-visible){scale:1.014}
+  html:not([data-frame-motion="off"]) :is(button,a[href].tile-card,a[href].osce-card,a[href].tab-pill,[role="button"],summary):not(:disabled,[aria-disabled="true"]):active{scale:.992}
+ }
+ `;
  function frameMarkup(token){
-  const params=[token,location.origin,active(),window.studyPresets?.framePalette?.()||null].map(v=>JSON.stringify(v).replace(/</g,"\\u003c")).join(",");
+  const params=[token,location.origin,active(),window.studyPresets?.framePalette?.()||null,window.studyPresets?.motion?.()!==false].map(v=>JSON.stringify(v).replace(/</g,"\\u003c")).join(",");
   const art=document.getElementById("voxel-art-data")?.textContent||"";
   const hud=document.getElementById("voxel-frame-data")?.textContent||"";
   const presetCss='html[data-theme="dark"][data-frame-preset]{--bg:var(--preset-bg);--bg-calm:var(--preset-bg);--ink:var(--preset-ink);--teal-dark:var(--preset-ink);--muted:var(--preset-muted);--slate-muted:var(--preset-muted);--accent-blue:var(--preset-accent);--slate-blue:var(--preset-accent);--primary:var(--preset-accent);--glass-bg:var(--preset-panel);--glass-border:var(--preset-edge);--f-panel:var(--preset-panel);--f-tint:var(--preset-side);--f-edge:var(--preset-edge);--f-muted:var(--preset-muted);--f-link:var(--preset-accent);--f-strong:var(--preset-action)} html[data-theme="dark"][data-frame-preset] body{background-image:linear-gradient(var(--preset-veil,transparent),var(--preset-veil,transparent)),var(--preset-wallpaper,none);background-size:cover;background-position:center;background-repeat:no-repeat;background-attachment:fixed}';
-  return "<style>"+art+frameCss+presetCss+presetFrameChrome+frameCss.replaceAll('data-theme="dark"','data-theme="minecraft"')+voxelFrameCss+hud+"</style><script>("+frameBoot.toString()+")("+params+");</"+"script>";
+  return "<style>"+art+frameCss+presetCss+presetFrameChrome+frameCss.replaceAll('data-theme="dark"','data-theme="minecraft"')+voxelFrameCss+hud+frameHoverCss+"</style><script>("+frameBoot.toString()+")("+params+");</"+"script>";
  }
  function toggleMinecraft(){
   const next=active()!=="minecraft";localWorld=next;
