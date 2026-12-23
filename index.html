@@ -2543,15 +2543,172 @@ html[data-frame-style="custom"][data-study-interface="exhibit"] body #mcq-runner
 /* Guest practice uses the same study grid; its count is the first full-width row. */
 html[data-study-interface="hybrid"] body .interface-split-question>.ambmc-meter{grid-column:1/-1;grid-row:1;margin:0;padding:12px 17px}
 html[data-study-interface="exhibit"] body .interface-split-question>.ambmc-meter{margin:0;padding:12px 17px}
-/* In Light/Dark the new layouts deliberately avoid the generic pill/card
-   aesthetic. The named themes keep their own distinctive corner systems. */
-html:is([data-study-interface="hybrid"],[data-study-interface="exhibit"],[data-study-interface="studio"]):not([data-theme="minecraft"]):is(:not([data-preset-theme]),[data-preset-theme^="original-"]):not([data-frame-preset]) body {
- --interface-corner:2px;
+/* Interface is a separate design system, not a second palette.
+ * The geometric language must be visible in every theme, even inside the
+ * signed-in IMD iframe (whose panels otherwise inherit rounded utility CSS).
+ * Cherry intentionally retains the original theme geometry. Theme-specific
+ * accent, pattern, typography and art continue to come from the selected
+ * palette; other interfaces use their own smaller theme-informed corners.
+ */
+html:is([data-preset-theme="pokemon"],[data-frame-style="pokemon"]){
+ --ui-hybrid-panel:2px 9px 2px 9px;--ui-hybrid-control:2px 5px;
+ --ui-exhibit-panel:0 16px 0 16px;--ui-exhibit-control:0 8px;
+ --ui-studio-panel:7px 2px 7px 2px;--ui-studio-control:5px 1px;
 }
-html[data-study-interface="studio"]:not([data-theme="minecraft"]):is(:not([data-preset-theme]),[data-preset-theme^="original-"]):not([data-frame-preset]) body {--interface-corner:4px}
-html:is([data-study-interface="hybrid"],[data-study-interface="exhibit"],[data-study-interface="studio"]):not([data-theme="minecraft"]):is(:not([data-preset-theme]),[data-preset-theme^="original-"]):not([data-frame-preset]) body :is(
- .hero,.card,.pane,.top,.ambmc-card,.ambmc-topic-card,.ambmc-stat,.ambmc-meter,.ambmc-option,.ambmc-board-bar,.guest-answer,.rail-action,.study-tool-row,.study-tools-rail,.amb-intro,.amb-card,.amb-panel,.station-chapter,.growth-card,#mcq-runner,#mcq-topic-grid>button,#mcq-runner [data-imd-choice-index],.imd-portal-top
-){border-radius:var(--interface-corner)!important}
+html:is([data-preset-theme="academia"],[data-frame-style="academia"]){
+ --ui-hybrid-panel:5px 0 0 5px;--ui-hybrid-control:0;
+ --ui-exhibit-panel:0 3px 12px 0;--ui-exhibit-control:1px;
+ --ui-studio-panel:3px;--ui-studio-control:1px;
+}
+html:is([data-preset-theme="cyberpunk"],[data-frame-style="cyberpunk"]){
+ --ui-hybrid-panel:0 9px;--ui-hybrid-control:0 4px;
+ --ui-exhibit-panel:0 24px 0 0;--ui-exhibit-control:0 10px 0 0;
+ --ui-studio-panel:2px 13px 2px 2px;--ui-studio-control:2px 7px 2px 2px;
+}
+html:is([data-preset-theme="jujutsu"],[data-frame-style="jujutsu"]){
+ --ui-hybrid-panel:8px 0 8px 0;--ui-hybrid-control:4px 0;
+ --ui-exhibit-panel:0 20px 0 12px;--ui-exhibit-control:0 9px 0 5px;
+ --ui-studio-panel:4px 13px 4px 13px;--ui-studio-control:2px 7px;
+}
+html[data-study-interface="hybrid"]{
+ --ui-panel-radius:var(--ui-hybrid-panel,0px);--ui-control-radius:var(--ui-hybrid-control,0px);
+ --ui-section-gap:12px;--ui-accent-width:3px;
+}
+html[data-study-interface="exhibit"]{
+ --ui-panel-radius:var(--ui-exhibit-panel,0px 0px 12px 0px);--ui-control-radius:var(--ui-exhibit-control,0px 6px 0px 0px);
+ --ui-section-gap:24px;--ui-accent-width:7px;
+}
+html[data-study-interface="studio"]{
+ --ui-panel-radius:var(--ui-studio-panel,4px);--ui-control-radius:var(--ui-studio-control,2px);
+ --ui-section-gap:8px;--ui-accent-width:5px;
+}
+html[data-theme="minecraft"]:not([data-study-interface="cherry"]){--ui-panel-radius:0;--ui-control-radius:0}
+/* Deliberately high specificity, with explicit chrome targets only.
+   Clinical picture and answer-state colors must not be changed. */
+html[data-study-interface]:not([data-study-interface="cherry"]) body :is(
+ .hero,.card,.pane,.gate-card,.top,.profile-hero,.student-metric,.study-tools-rail,.study-tool-list,.study-tools-menu,#student-menu-dock,
+ .ambmc-card,.ambmc-topic-card,.ambmc-stat,.ambmc-review-card,.ambmc-question-card,.ambmc-meter,.ambmc-board-bar,.guest-study-card,
+ .amb-intro,.amb-card,.amb-panel,.amb-review,.amb-log,.amb-message,.station-case,.station-chapter,.station-consult-card,.station-line,
+ .batch-row,.note-index-list,.growth-hero,.growth-card,.growth-panel,.ob-shell,.glass-panel,.tile-card,.osce-card,
+ #mcq-runner,#mcq-topic-grid>button,.imd-portal-top
+){border-radius:var(--ui-panel-radius)!important}
+html[data-study-interface]:not([data-study-interface="cherry"]) body :is(
+ .button,.tab,.study-tabs,.study-tab-indicator,.rail-action,.step,.study-tool-row,.ambmc-option,.ambmc-hide-toggle,.ambmc-topic-search,
+ .guest-answer,.tab-pill,#mcq-runner [data-imd-choice-index],#mcq-runner [data-imd-hide-toggle],#mcq-runner [data-imd-active-options] button,.imd-elimination-action,.imd-elimination-placeholder,#mcq-runner button:not([data-bookmark-priority]),
+ .imd-portal-top button,input:not([type="checkbox"],[type="radio"],[type="color"],[type="range"]),select,textarea
+){border-radius:var(--ui-control-radius)!important}
+html[data-study-interface]:not([data-study-interface="cherry"]) body :is(.hero,.amb-intro,.ambmc-head,.ambmc-board-bar,.growth-hero){
+ margin-block-end:var(--ui-section-gap)
+}
+html[data-study-interface]:not([data-study-interface="cherry"]) body :is(.rail,.study-tools-rail,.top) :is(.rail-action,.step,.study-tool-row,.tab,.button){
+ font-weight:700;
+}
+/* Hybrid: editorial reading sheet and a clean compact index. */
+html[data-study-interface="hybrid"] body:not(.study-full) #view>.hero{
+ min-height:0;padding:clamp(22px,3.5vw,40px);border-inline-start:4px solid var(--interface-accent);
+}
+html[data-study-interface="hybrid"] body #view>.hero h1{font-size:clamp(2rem,4.4vw,3.7rem);line-height:1.02}
+html[data-study-interface="hybrid"] body :is(#view>.cards,.ambmc-topic-grid,#mcq-topic-grid):not(.hidden){row-gap:0}
+html[data-study-interface="hybrid"] body :is(#view>.cards>.card,.ambmc-topic-card,#mcq-topic-grid>button){
+ min-height:66px;border-block-end:1px solid var(--interface-strong-edge);border-inline-start:3px solid var(--interface-edge)
+}
+html[data-study-interface="hybrid"] body :is(.top,.imd-portal-top,.ambmc-board-bar){border-block-end:3px solid var(--interface-accent)}
+html[data-study-interface="hybrid"] body :is(.interface-split-question,#mcq-runner:not(.hidden)){
+ border-block-start:4px solid var(--interface-accent)
+}
+html[data-study-interface="hybrid"] body :is(.interface-stem-pane,.interface-imd-question-lead){
+ text-align:start;
+}
+html[data-study-interface="hybrid"] body .study-tools-rail .study-tool-row{border-block-end:1px solid var(--interface-edge)}
+/* Exhibit: spacious gallery framing and a large, clearly separated reading
+   area, with the answer list as a separate part of the same question. */
+html[data-study-interface="exhibit"] body:not(.study-full) #view>.hero{
+ min-height:clamp(235px,29vw,330px);padding:clamp(24px,4vw,50px);border-block-start:9px solid var(--interface-accent)
+}
+html[data-study-interface="exhibit"] body #view>.hero h1{font-size:clamp(2.5rem,6vw,5.15rem);line-height:.99}
+html[data-study-interface="exhibit"] body :is(#view>.cards>.card,.ambmc-topic-card,#mcq-topic-grid>button,.tile-card,.osce-card){
+ border-block-start:6px solid var(--interface-accent);min-height:145px;
+}
+html[data-study-interface="exhibit"] body :is(.top,.imd-portal-top,.ambmc-board-bar){border-block-start:6px solid var(--interface-accent)}
+html[data-study-interface="exhibit"] body :is(.interface-split-question,#mcq-runner:not(.hidden)){border-block-start:7px solid var(--interface-accent)}
+html[data-study-interface="exhibit"] body .interface-split-question>.interface-stem-pane{
+ padding:clamp(20px,4vw,36px);border-inline-start:5px solid var(--interface-accent)
+}
+html[data-study-interface="exhibit"] body .interface-split-question>.interface-stem-pane h2{font-size:clamp(1.28rem,2.45vw,1.9rem);line-height:1.36}
+html[data-study-interface="exhibit"] body #mcq-runner [data-imd-question-stem]{border-inline-start:5px solid var(--interface-accent)}
+html[data-study-interface="exhibit"] body .interface-split-question>.ambmc-options{padding:20px clamp(15px,3vw,30px) 24px;gap:11px}
+html[data-study-interface="exhibit"] body .study-tools-rail .study-tool-list{gap:5px;border-block-start:4px solid var(--interface-accent)}
+/* Studio: deliberate console surfaces, labeled compact lanes, real
+   segmented progress bars and stronger inset keys. */
+html[data-study-interface="studio"] body:not(.study-full) #view>.hero{
+ min-height:0;padding:clamp(18px,3vw,34px);border:1px solid var(--interface-strong-edge);border-block-end:6px solid var(--interface-accent)
+}
+html[data-study-interface="studio"] body #view>.hero h1{font-size:clamp(1.9rem,4.2vw,3.2rem);letter-spacing:-.025em}
+html[data-study-interface="studio"] body :is(#view>.cards,.ambmc-topic-grid,#mcq-topic-grid):not(.hidden){
+ border:1px solid var(--interface-strong-edge);padding:8px;gap:8px
+}
+html[data-study-interface="studio"] body :is(#view>.cards>.card,.ambmc-topic-card,#mcq-topic-grid>button){
+ border-inline-start:5px solid var(--interface-accent);border-block-end:3px solid var(--interface-strong-edge)
+}
+html[data-study-interface="studio"] body :is(.top,.imd-portal-top,.ambmc-board-bar){border-block-end:5px solid var(--interface-strong-edge)}
+html[data-study-interface="studio"] body :is(.interface-split-question,#mcq-runner:not(.hidden)){
+ border:1px solid var(--interface-strong-edge);border-block-end:5px solid var(--interface-accent)
+}
+html[data-study-interface="studio"] body .interface-split-question>.interface-stem-pane{
+ display:block;padding:16px 18px;border-inline-start:5px solid var(--interface-accent);border-block-end:1px solid var(--interface-strong-edge);
+}
+html[data-study-interface="studio"] body .interface-split-question>.ambmc-options{
+ padding:12px 18px;gap:7px
+}
+html[data-study-interface="studio"] body .interface-split-question>:is(.ambmc-meter,.mcqb-question-head){
+ border:1px solid var(--interface-edge);border-block-end:3px solid var(--interface-strong-edge);font-variant-numeric:tabular-nums
+}
+html[data-study-interface="studio"] body #mcq-runner [data-imd-question-stem]{
+ border-inline-start:5px solid var(--interface-accent);padding-inline-start:14px
+}
+html[data-study-interface="studio"] body :is(.study-tool-row,.step,.rail-action,.ambmc-hide-toggle){
+ border-block-end:2px solid color-mix(in srgb,currentColor 40%,transparent)
+}
+@media(min-width:760px){
+ html[data-study-interface="studio"] body:not(.study-full) #view>.cards{
+  grid-template-columns:repeat(2,minmax(0,1fr));
+ }
+ html[data-study-interface="studio"] body .interface-split-question .ambmc-option .ambmc-letter{
+  min-width:38px;text-align:center;font-family:var(--interface-digits);font-weight:800;
+  border:1px solid var(--interface-edge);border-block-end:2px solid var(--interface-strong-edge)
+ }
+}
+@media(max-width:650px){
+ html[data-study-interface="exhibit"] body :is(#view>.cards>.card,.ambmc-topic-card,#mcq-topic-grid>button,.tile-card,.osce-card){min-height:105px}
+ html[data-study-interface="studio"] body .interface-split-question>.interface-stem-pane{padding:12px}
+ html[data-study-interface="studio"] body .interface-split-question>.ambmc-options{padding:10px}
+}
+.theme-picker-heading{margin:18px 0 8px;font-size:1.04rem}
+
+/* Legacy signed-in panel has a fixed inner viewport. It used to paint its
+   old solid block color over the theme's wallpaper. Keep that viewport clear
+   while leaving the reading card itself at the selected theme opacity. */
+html[data-frame-preset] body :is(#view-mcq,#view-osce){background-color:transparent!important}
+html[data-frame-preset][data-frame-style] body .imd-elimination-action:not(:disabled){
+ background-color:var(--preset-side);color:var(--preset-ink);border-color:var(--preset-edge)
+}
+html[data-frame-preset][data-frame-style][data-study-interface="cherry"] body :is(#mcq-runner,#mcq-topic-grid>button){
+ border-radius:var(--frame-radius)!important;border-color:var(--preset-edge);box-shadow:var(--frame-shadow)
+}
+/* Never let layout typography override the pixel title font. Body copy and
+   clinical question text still use the readable body font. */
+html[data-theme="minecraft"][data-study-interface] body :is(.hero h1,.ambmc-head h1,.ambmc-board-title h1,.amb-intro h1,.growth-hero h1,.imd-portal-top strong){
+ font-family:var(--voxel-display,ExamVoxel,monospace)!important;font-weight:400;letter-spacing:0
+}
+/* Let the parent viewport supply one shared wallpaper layer behind the IMD
+   iframe. This avoids a second opaque canvas covering the selected artwork
+   (and respects custom image tint/opacity on the parent). */
+html[data-preset-theme]:not([data-preset-theme^="original-"]) body .study-viewport iframe[data-study-theme-channel]{
+ background-color:transparent!important
+}
+html[data-frame-preset],html[data-frame-preset] body{
+ background-color:transparent!important;background-image:none!important
+}
 </style></head>
 <body data-library-access="checking">
 <div id="theme-fusion-scene" class="jjk-fusion" aria-hidden="true" hidden>
@@ -6198,15 +6355,15 @@ window.studyInterface=(()=>{
  function choose(value){if(!valid(value))return;selected=value;try{localStorage.setItem(key,value)}catch{}paint()}
  function picker(){
   const section=document.createElement("section");section.className="interface-picker";
-  const heading=document.createElement("h3");heading.textContent="Interface";
-  const p=document.createElement("p");p.textContent="Choose your layout, independently of your theme. Your questions, progress and appearance settings stay the same.";
+  const heading=document.createElement("h3");heading.textContent="Interface layout";
+  const p=document.createElement("p");p.textContent="Choose a different layout. Your selected color theme, wallpaper and study progress stay the same.";
   const group=document.createElement("div");group.className="interface-picker-grid";group.setAttribute("role","group");group.setAttribute("aria-label","Choose interface");
   for(const [id,name,description] of options){
    const b=document.createElement("button");b.type="button";b.className="interface-picker-option button secondary";b.dataset.interfaceChoice=id;b.setAttribute("aria-pressed",String(selected===id));
    const preview=document.createElement("span");preview.className="interface-preview-"+id+" interface-preview";preview.setAttribute("aria-hidden","true");
    for(let n=0;n<6;n++)preview.append(document.createElement("i"));
    const label=document.createElement("strong");label.textContent=name;const small=document.createElement("small");small.textContent=description;
-   b.append(preview,label,small);b.addEventListener("click",()=>choose(id));group.append(b);
+   b.append(preview,label,small);b.addEventListener("click",()=>{choose(id);const dialog=b.closest?.("#theme-picker");if(dialog?.open)dialog.close()});group.append(b);
   }
   section.append(heading,p,group);pickers.add(section);return section
  }
@@ -6425,9 +6582,9 @@ window.studyPresets=(()=>{
  let moving=storageGet(motionKey)!=="off", timers=[], setting=false;
  const reduce=matchMedia("(prefers-reduced-motion: reduce)"), motion=()=>moving&&!reduce.matches;
  const dialog=document.createElement("dialog");dialog.id="theme-picker";dialog.setAttribute("aria-labelledby","theme-picker-title");
- dialog.innerHTML='<div class="dialog-top"><h2 id="theme-picker-title">Themes</h2><form method="dialog"><button class="button secondary">Close</button></form></div><p>Choose a look. Your study progress and content stay the same.</p><div class="theme-picker-options"></div><label><input type="checkbox" id="theme-motion"> Enable theme and navigation animations</label><section id="theme-editor" hidden><h3>Customize your workspace</h3><div class="theme-editor-grid"><label>Background <input type="color" data-custom="background"><input type="text" aria-label="background hex color" maxlength="7" data-hex="background"></label><label>Cards <input type="color" data-custom="card"><input type="text" aria-label="card hex color" maxlength="7" data-hex="card"></label><label>Sidebar <input type="color" data-custom="sidebar"><input type="text" aria-label="sidebar hex color" maxlength="7" data-hex="sidebar"></label><label>Accent <input type="color" data-custom="accent"><input type="text" aria-label="accent hex color" maxlength="7" data-hex="accent"></label><label>Card opacity <output></output><input type="range" min="0" max="100" data-custom="cardOpacity"></label><label>Sidebar opacity <output></output><input type="range" min="0" max="100" data-custom="sidebarOpacity"></label><label>Wallpaper tint <output></output><input type="range" min="0" max="100" data-custom="tint"></label><label class="theme-editor-wide"><input type="checkbox" id="theme-wire"> Show decorative wire pattern</label><label class="theme-editor-wide">Wallpaper image <input type="file" accept="image/png,image/jpeg,image/webp" id="theme-wallpaper"></label></div><div class="actions"><button type="button" class="button secondary" id="theme-clear-wallpaper">Remove wallpaper</button><button type="button" class="button secondary" id="theme-reset-custom">Reset custom theme</button></div><p id="theme-custom-status" role="status">Settings are saved on this browser.</p></section>';
+ dialog.innerHTML='<div class="dialog-top"><h2 id="theme-picker-title">Themes</h2><form method="dialog"><button class="button secondary">Close</button></form></div><p>Select an interface layout above the themes, or a color theme below. Both choices work together.</p><h3 class="theme-picker-heading">Color &amp; artwork</h3><div class="theme-picker-options"></div><label><input type="checkbox" id="theme-motion"> Enable theme and navigation animations</label><section id="theme-editor" hidden><h3>Customize your workspace</h3><div class="theme-editor-grid"><label>Background <input type="color" data-custom="background"><input type="text" aria-label="background hex color" maxlength="7" data-hex="background"></label><label>Cards <input type="color" data-custom="card"><input type="text" aria-label="card hex color" maxlength="7" data-hex="card"></label><label>Sidebar <input type="color" data-custom="sidebar"><input type="text" aria-label="sidebar hex color" maxlength="7" data-hex="sidebar"></label><label>Accent <input type="color" data-custom="accent"><input type="text" aria-label="accent hex color" maxlength="7" data-hex="accent"></label><label>Card opacity <output></output><input type="range" min="0" max="100" data-custom="cardOpacity"></label><label>Sidebar opacity <output></output><input type="range" min="0" max="100" data-custom="sidebarOpacity"></label><label>Wallpaper tint <output></output><input type="range" min="0" max="100" data-custom="tint"></label><label class="theme-editor-wide"><input type="checkbox" id="theme-wire"> Show decorative wire pattern</label><label class="theme-editor-wide">Wallpaper image <input type="file" accept="image/png,image/jpeg,image/webp" id="theme-wallpaper"></label></div><div class="actions"><button type="button" class="button secondary" id="theme-clear-wallpaper">Remove wallpaper</button><button type="button" class="button secondary" id="theme-reset-custom">Reset custom theme</button></div><p id="theme-custom-status" role="status">Settings are saved on this browser.</p></section>';
  document.body.append(dialog);
- if(window.studyInterface?.picker)dialog.querySelector(".theme-picker-options").before(window.studyInterface.picker());
+ if(window.studyInterface?.picker)dialog.querySelector(".theme-picker-heading").before(window.studyInterface.picker());
  const $=s=>dialog.querySelector(s), status=msg=>$("#theme-custom-status").textContent=msg;
  // Small, self-contained illustration tiles; no external icon fonts or image requests.
  const themeTileArt={
@@ -6441,7 +6598,7 @@ window.studyPresets=(()=>{
   custom:'<rect width="28" height="28" rx="5" fill="#536076"/><path d="M14 4c-6 0-10 4-10 10 0 5 4 9 10 9 3 0 4-2 2-4-1-2 1-3 4-3 3 0 4-2 4-4 0-4-5-8-10-8Z" fill="#f3d6aa"/><circle cx="9" cy="11" r="2" fill="#d66c8c"/><circle cx="14" cy="8" r="2" fill="#698fca"/><circle cx="19" cy="11" r="2" fill="#77aa78"/><circle cx="9" cy="17" r="2" fill="#ad87ce"/>'
  };
  const tileIcon=id=>'<svg class="theme-tile-art" viewBox="0 0 28 28" aria-hidden="true" focusable="false">'+themeTileArt[id]+'</svg>';
- const buttons=new Map();for(const [id,name,swatch] of names){const b=document.createElement("button");b.type="button";b.className="theme-picker-option";b.dataset.presetId=id;b.innerHTML=tileIcon(id);b.append(document.createTextNode(name));b.addEventListener("click",()=>{if(id==="jujutsu"&&motion()){dialog.close();choose(id,true)}else choose(id,false)});$(".theme-picker-options").append(b);buttons.set(id,b)}
+ const buttons=new Map();for(const [id,name,swatch] of names){const b=document.createElement("button");b.type="button";b.className="theme-picker-option";b.dataset.presetId=id;b.innerHTML=tileIcon(id);b.append(document.createTextNode(name));b.addEventListener("click",()=>{if(id==="custom"){choose(id,false);return}dialog.close();choose(id,id==="jujutsu"&&motion())});$(".theme-picker-options").append(b);buttons.set(id,b)}
  // Contrast is selected independently for each user's chosen palette. A dark
  // safety veil is used when text or clinical answer affordances could be lost.
  function rgb(s){return [1,3,5].map(i=>parseInt(s.slice(i,i+2),16))}
