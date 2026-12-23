@@ -4211,6 +4211,97 @@ html[data-study-interface] body.study-full #main>.top #sync-status:not(:empty){
 }
 html[data-study-interface] body.study-full #main>.top #sync-status:empty{display:none}
 
+/* Center only the OSCE/OSPE, MCQ and SAQ tabs; portal actions remain
+   available alongside the account controls rather than shifting the center. */
+html[data-study-interface] body.study-full #main>.top #workspace-tools{justify-content:center;justify-self:stretch}
+html[data-study-interface] body.study-full #main>.top .study-tabs{justify-content:center}
+html[data-study-interface] body.study-full #workspace-study-actions:not([hidden]){display:contents}
+html[data-study-interface] body.study-full #workspace-study-actions[hidden]{display:none!important}
+html[data-study-interface] body.study-full #workspace-study-actions :is(.design-friend-osce,.design-mini-mock,.guest-resource-link){
+ margin:0;min-height:30px;padding:6px 8px;white-space:normal;line-height:1.2;
+}
+@media(min-width:1500px){
+ html[data-study-interface] body.study-full #main>.top{
+  grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-template-areas:"crumb tabs actions";
+ }
+ html[data-study-interface] body.study-full #main>.top #workspace-tools{justify-self:center}
+}
+/* One selected tool at a time, including dialog launchers and legacy frame
+   actions that do not change the URL. Theme materials remain independent. */
+html[data-study-interface] body.study-full :is(.study-tools-rail,.study-tools-menu) .study-tool-row[data-tool-active=true]{
+ background:var(--design-accent-weak,var(--theme-action,var(--dark)))!important;color:var(--design-sidebar,var(--ink))!important;
+ border-color:var(--design-accent,var(--green))!important;
+}
+html[data-study-interface=studio] body.study-full :is(.study-tools-rail,.study-tools-menu) .study-tool-row[data-tool-active=true]{
+ background:var(--studio-console-accent)!important;color:var(--design-sidebar)!important;border-color:var(--studio-pad-on-edge)!important;
+}
+html[data-study-interface]:is([data-preset-theme]:not([data-preset-theme^="original-"]),[data-theme=minecraft]) body.study-full :is(.study-tools-rail,.study-tools-menu) .study-tool-row[data-tool-active=true]{
+ color:var(--design-ink,var(--ink))!important;
+}
+html[data-study-interface=cherry]:is(:not([data-preset-theme]),[data-preset-theme^="original-"]):not([data-theme=minecraft]) body.study-full :is(.study-tools-rail,.study-tools-menu) .study-tool-row[data-tool-active=true]{
+ background:var(--theme-action,var(--dark))!important;color:#fff!important;border-color:var(--theme-edge,var(--green))!important;
+}
+html[data-study-interface][data-theme=minecraft] body.study-full :is(.study-tools-rail,.study-tools-menu) .study-tool-row[data-tool-active=true]{
+ background:#855a1d var(--voxel-wood) center/38px!important;color:#fffce3!important;border:1px solid #f2d18c!important;
+}
+html[data-theme=minecraft] .study-tool-row[data-voxel=resources] .voxel-slot{background-image:var(--voxel-cube-book)}
+.study-tools-rail[data-expanded=true] .study-tool-row[data-voxel=resources] .study-tool-label,
+.study-tools-menu .study-tool-row[data-voxel=resources] .study-tool-label{white-space:normal;line-height:1.25;overflow:visible;text-overflow:clip}
+
+/* The application header belongs to the selected interface and theme, not to
+   the academic block (IMD's blue, AMB's rose, OBGYN's violet, etc.). */
+html[data-study-interface] body.study-full #main>.top{
+ --chrome-paper:var(--design-surface);--chrome-text:var(--design-ink);
+ --chrome-muted:var(--design-muted);--chrome-rule:var(--design-heavy);
+ --chrome-control:var(--design-surface);--chrome-active:var(--design-accent-weak);
+ --chrome-action:var(--design-accent);--chrome-active-text:var(--design-ink);
+}
+html[data-study-interface=studio] body.study-full #main>.top{
+ --chrome-active:var(--studio-console-accent);--chrome-active-text:#252b2a;
+}
+html[data-study-interface=cherry]:not([data-theme="dark"],[data-theme="minecraft"]):is(:not([data-preset-theme]),[data-preset-theme^="original-"]) body.study-full #main>.top{
+ --chrome-paper:#faf5ee;--chrome-text:#263d32;--chrome-muted:#597064;--chrome-rule:#c6cdbd;
+ --chrome-control:#fffaf4;--chrome-active:#d6e6c7;--chrome-active-text:#273b30;--chrome-action:#446b51;
+}
+html[data-study-interface=cherry][data-theme="dark"]:is(:not([data-preset-theme]),[data-preset-theme^="original-"]) body.study-full #main>.top{
+ --chrome-paper:#23322c;--chrome-text:#edf1e6;--chrome-muted:#bacbbb;--chrome-rule:#526b5c;
+ --chrome-control:#2e4036;--chrome-active:#446b51;--chrome-active-text:#f4f7ee;--chrome-action:#add4b5;
+}
+html[data-study-interface]:not([data-theme="minecraft"]):is(:not([data-preset-theme]),[data-preset-theme^="original-"]) body.study-full #main>.top{
+ background-color:var(--chrome-paper)!important;background-image:none!important;color:var(--chrome-text)!important;border-color:var(--chrome-rule)!important;
+}
+html[data-study-interface]:not([data-theme="minecraft"]):is(:not([data-preset-theme]),[data-preset-theme^="original-"]) body.study-full #main>.top :is(#crumbs,.design-study-crumb,.design-study-crumb a,.study-tabs .tab){
+ color:var(--chrome-text)!important;
+}
+html[data-study-interface]:not([data-theme="minecraft"]):is(:not([data-preset-theme]),[data-preset-theme^="original-"]) body.study-full #main>.top .study-tabs{
+ background-color:transparent!important;border-color:var(--chrome-rule)!important;
+}
+html[data-study-interface]:not([data-theme="minecraft"]):is(:not([data-preset-theme]),[data-preset-theme^="original-"]) body.study-full #main>.top .study-tabs .tab:not([aria-current]){
+ background-color:transparent!important;
+}
+html[data-study-interface]:not([data-theme="minecraft"]):is(:not([data-preset-theme]),[data-preset-theme^="original-"]) body.study-full #main>.top .study-tabs .tab[aria-current=page]{
+ background:var(--chrome-active)!important;color:var(--chrome-active-text)!important;border-color:var(--chrome-action)!important;
+}
+html[data-study-interface]:not([data-theme="minecraft"]):is(:not([data-preset-theme]),[data-preset-theme^="original-"]) body.study-full #main>.top :is(.header-tools .button,.header-tools .button.secondary,.header-tools .header-wallet){
+ background-color:var(--chrome-control)!important;color:var(--chrome-text)!important;border-color:var(--chrome-rule)!important;
+}
+html[data-study-interface][data-preset-theme]:not([data-preset-theme^="original-"],[data-theme="minecraft"]) body.study-full #main>.top{
+ background-color:var(--preset-side)!important;background-image:var(--preset-side-pattern,none)!important;background-size:cover,156px!important;
+ color:var(--preset-side-ink,var(--preset-ink))!important;border-color:var(--preset-edge)!important;
+}
+html[data-study-interface][data-preset-theme]:not([data-preset-theme^="original-"],[data-theme="minecraft"]) body.study-full #main>.top :is(#crumbs,.design-study-crumb,.design-study-crumb a){
+ color:var(--preset-side-ink,var(--preset-ink))!important;
+}
+html[data-study-interface][data-preset-theme]:not([data-preset-theme^="original-"],[data-theme="minecraft"]) body.study-full #main>.top :is(.study-tabs .tab,.header-tools .button,.header-tools .button.secondary,.header-tools .header-wallet){
+ background-color:var(--preset-control,var(--preset-panel))!important;color:var(--preset-control-ink,var(--preset-ink))!important;border-color:var(--preset-edge)!important;
+}
+html[data-study-interface][data-preset-theme]:not([data-preset-theme^="original-"],[data-theme="minecraft"]) body.study-full #main>.top .study-tabs .tab[aria-current=page]{
+ background:var(--preset-action)!important;color:var(--preset-control-ink,var(--preset-ink))!important;border-color:var(--preset-accent)!important;
+}
+html[data-study-interface][data-theme="minecraft"] body.study-full #main>.top{
+ background:#302737 var(--voxel-stone) 0 0/42px!important;color:#fff7dd!important;border-color:#75905b!important;
+}
+
 /* Shared original contour paper. It is a single viewport-aligned background
    behind the library, not a texture on question cards, diagrams, or answers.
    Artwork themes and custom wallpaper retain their distinct existing assets. */
@@ -10253,7 +10344,7 @@ window.studyPomodoro=(()=>{
 <script>"use strict";
 window.studySidebar=(()=>{
  const preference="exam-library-study-sidebar-v1";
- let expanded=false, designedExpanded=true, currentRail=null, pendingIndex=null;
+ let expanded=false, designedExpanded=true, currentRail=null, pendingIndex=null, activeTool=null, activeRoute=null, activeRows=[];
  try{expanded=localStorage.getItem(preference)==="expanded";designedExpanded=localStorage.getItem("exam-library-designed-sidebar-v1")!=="icons"}catch{}
  const designed=()=>Boolean(window.studyInterface?.current?.()&&window.studyInterface.current()!=="cherry");
  const svgNS="http://www.w3.org/2000/svg";
@@ -10268,6 +10359,7 @@ window.studySidebar=(()=>{
   themes:"M12 3a9 9 0 1 0 0 18h2a2 2 0 0 0 1-3.7 1.1 1.1 0 0 1 .7-2.1H18a3 3 0 0 0 3-3.1A9 9 0 0 0 12 3m-4 6h.1m4-2h.1m4 3h.1m-9 4h.1",
   minecraft:"m12 2 9 5v10l-9 5-9-5V7l9-5Zm-9 5 9 5 9-5m-9 5v10m-4-16 9 5",
   brainrot:"M7 7h10a3 3 0 0 1 3 2.4l1 5a2.6 2.6 0 0 1-4.5 2.3L15 15H9l-1.5 1.7A2.6 2.6 0 0 1 3 14.4l1-5A3 3 0 0 1 7 7Zm0 4h4m-2-2v4m6-2h.1m2 2h.1",
+  resources:"M5 3h10l4 4v14H5V3Zm10 0v5h4M8 12h8m-8 4h8",
   sidebar:"M4 4h16v16H4zM9 4v16M6 8h1m-1 4h1m-1 4h1",index:"M4 5h3m3 0h10M4 12h3m3 0h10M4 19h3m3 0h10",practice:"M5 4h14v16H5zm3 4h8m-8 4h8m-8 4h5",review:"M4 11a8 8 0 1 1 2 6m-2-6V4m0 7h7",bookmark:"M6 4h12v16l-6-4-6 4V4Z",station:"M6 4h12v16H6zM9 9h6m-3-3v6m-3 4h6"
  };
  function icon(kind){
@@ -10281,7 +10373,24 @@ window.studySidebar=(()=>{
  function label(el,key,txt){
   el.title=txt;el.setAttribute("aria-label",txt);
   const tile=node("span","voxel-slot");tile.setAttribute("aria-hidden","true");el.setAttribute("data-voxel",key);
-  el.append(icon(key),tile,node("span","study-tool-label",txt));return el
+  el.append(icon(key),tile,node("span","study-tool-label",txt));if(key!=="sidebar")activeRows.push({row:el,key});return el
+ }
+ function selectTool(key){
+  if(!key)return;
+  activeTool=key;
+  for(const item of activeRows){
+   const selected=item.key===activeTool;item.row.dataset.toolActive=String(selected);
+   if(selected)item.row.setAttribute("aria-current","true");else item.row.removeAttribute?.("aria-current");
+  }
+ }
+ function selectedFor(config,route){
+  if(config.resourcesOpen)return "resources";
+  if(config.boardOpen)return "leaderboard";
+  if(config.growthOpen)return "growth";
+  if(route.includes("/practice/missed"))return "review";
+  if(route.includes("/practice/")||route.includes("/question/"))return "practice";
+  if(activeTool==="bookmark"&&route===config.topicHref)return "bookmark";
+  return config.topicHref?"index":null;
  }
  function button(key,txt){
   const x=label(node("button","study-tool-row"),key,txt);x.type="button";return x
@@ -10381,15 +10490,30 @@ window.studySidebar=(()=>{
    nav.append(window.studyPomodoro.bind(timer,{beforeOpen:close,focusTarget:mobile?menuOpen:timer}));
   }
   nav.append(highlighter,leaderboard,anki);
+  if(config.resourcesHref){
+   const resources=label(node("a","study-tool-row"),"resources","Compiled PDFs & resources");
+   resources.href=config.resourcesHref;if(config.resourcesOpen)resources.setAttribute("aria-current","page");
+   resources.addEventListener("click",close);nav.append(resources);
+  }
   if(config.growthHref){
    const growth=label(node("a","study-tool-row"),"growth","Room to Grow");
    growth.href=config.growthHref;if(config.growthOpen)growth.setAttribute("aria-current","page");
    growth.addEventListener("click",close);nav.append(growth);
   }
   if(config.brainrot&&window.studyBrainrot)nav.append(window.studyBrainrot.bind(button("brainrot","Brainrot"),close));
+  // One delegated capture listener runs before route changes and dialog
+  // launchers, so the selection follows each real clicked tool.
+  nav.addEventListener("click",event=>{
+   const row=event.target?.closest?.(".study-tool-row");
+   if(row&&!row.disabled&&row.getAttribute?.("aria-disabled")!=="true")selectTool(row.getAttribute?.("data-voxel"));
+  },true);
   nav.append(status);return nav
  }
  function render(view,config){
+  activeRows=[];
+  const route=typeof location!=="undefined"?location.hash:"";
+  if(!view){activeTool=null;activeRoute=null}
+  else if(activeRoute!==route||!activeTool){activeTool=selectedFor(config,route);activeRoute=route}
   const mobile=document.getElementById("study-tools-menu");
   if(mobile){
    mobile.replaceChildren();mobile.hidden=!view;
@@ -10412,7 +10536,7 @@ window.studySidebar=(()=>{
    paint();config.onLayout?.();
    try{if(designed())localStorage.setItem("exam-library-designed-sidebar-v1",designedExpanded?"expanded":"icons");else localStorage.setItem(preference,expanded?"expanded":"icons")}catch{}
   });
-  top.append(toggle);aside.append(railIdentity(config),top,nav,node("div","design-rail-footer","Student study project"));view.append(aside);paint();currentRail={paint,config}
+  top.append(toggle);aside.append(railIdentity(config),top,nav,node("div","design-rail-footer","Student study project"));view.append(aside);paint();selectTool(activeTool);currentRail={paint,config}
  }
  document.addEventListener?.("study-interface-change",()=>{if(currentRail){currentRail.paint();currentRail.config.onLayout?.()}});
  return Object.freeze({render});
@@ -12561,6 +12685,10 @@ function draw(){
  activeViewer=null;
  window.studyBrainrot?.showGuest(false);
  if(!accessReady||libraryAccount!==accounts.identity())return;
+ let studyActions=$("#workspace-study-actions");
+ if(!studyActions){studyActions=el("div","workspace-study-actions");studyActions.id="workspace-study-actions";document.querySelector("main>.top>.header-tools")?.prepend(studyActions)}
+ studyActions.replaceChildren();studyActions.hidden=true;
+
  const miniMockRoute=/^#\/mini-mock\/([^/]+)$/.exec(location.hash);
  const friendOsceRoute=window.studyFriendOsce?.active(location.hash);
  if((miniMockRoute&&window.studyMiniMock)||friendOsceRoute){
@@ -12664,23 +12792,11 @@ function draw(){
  const growth=window.studyGrowth&&metrics?
    {id:"growth",name:"Room to Grow",title:"Room to Grow"}:null;
  const selected=(section==="growth"&&growth)||(section==="leaderboard"&&leaderboard)||tabs.find(s=>s.id===section)||tabs[0];
- // Designed workspace breadcrumb is the actual year, course and reading route.
+ // Keep ancestor navigation, without repeating the course or current tab.
  const workspaceCrumb=el("div","design-study-crumb");
- // Each ancestor is a real route, even on compact devices. The current
- // course takes users back to its portal index, not to their active question.
- const crumbLinks=[["Home","#/","University selection"],[chain[0].name.replace(/ University$/,""),pathURL(ids.slice(0,1)),"Program selection"],[chain[1].name,pathURL(ids.slice(0,2)),"Year selection"],[chain[2].name,pathURL(ids.slice(0,3)),"Block selection"],[current.name,pathURL([...ids,selected.id]),"Current block index"]];
- crumbLinks.forEach(([label,href,title])=>{const a=link("design-crumb-link",label,href);a.title=title;workspaceCrumb.append(a);const sep=el("span","design-crumb-separator","/");sep.setAttribute("aria-hidden","true");workspaceCrumb.append(sep)});
- workspaceCrumb.append(el("span","design-crumb-page",station?(selected.id==="mcq"?"Practice":selected.id==="osce"||selected.id==="ospe"?"Stations":selected.name):(selected.id==="mcq"?"Topics":selected.name)));
- workspaceCrumb.lastElementChild.setAttribute("aria-current","page");crumbs.replaceChildren(workspaceCrumb);
- if(current.id==="imd"&&selected.id==="osce"){
-  const blockCrumb=workspaceCrumb.querySelector("a:last-of-type");
-  blockCrumb?.addEventListener("click",e=>{
-   const v=activeViewer;
-   if(location.hash===pathURL([...ids,"osce"])&&v?.frame?.isConnected&&v.mode==="osce"&&v.account===libraryAccount&&libraryAccount===accounts.identity()){
-    e.preventDefault();v.frame.contentWindow?.postMessage({type:"study-interface-action",channel:v.channel,action:"stations"},"*");
-   }
-  });
- }
+ const crumbLinks=[["Home","#/","University selection"],[chain[0].name.replace(/ University$/,""),pathURL(ids.slice(0,1)),"Program selection"],[chain[1].name,pathURL(ids.slice(0,2)),"Year selection"],[chain[2].name,pathURL(ids.slice(0,3)),"Block selection"]];
+ crumbLinks.forEach(([label,href,title],i)=>{if(i){const sep=el("span","design-crumb-separator","/");sep.setAttribute("aria-hidden","true");workspaceCrumb.append(sep)}const a=link("design-crumb-link",label,href);a.title=title;workspaceCrumb.append(a)});
+ crumbs.replaceChildren(workspaceCrumb);
 
  const bankKey=visualQuiz&&selected.id==="ospe"?current.id+"-ospe":current.id;
  mobileQuestionRoute=selected.id==="mcq"||visualQuiz&&selected.id==="ospe";
@@ -12690,12 +12806,14 @@ function draw(){
  const back=link("study-back","Back to "+chain.at(-2).name,pathURL(ids.slice(0,-1)));
  const name=el("span","study-label",current.name);
  const nav=el("nav","tabs study-tabs");nav.setAttribute("aria-label",current.name+" study sections");
- tabs.forEach(s=>{
+ tabs.filter(s=>s.id!=="resources").forEach(s=>{
    const a=link("tab",s.name,pathURL([...ids,s.id]));if(s===selected)a.setAttribute("aria-current","page");nav.append(a);
  });
  toolbar.append(back,name,nav);
- if(selected.mode==="osce"&&current.id==="imd"&&window.studyFriendOsce){const friendLink=window.studyFriendOsce.startLink("imd");friendLink.classList.add("design-friend-osce");toolbar.append(friendLink)}
- if(libraryAccount&&mobileQuestionRoute&&!station&&window.studyMiniMock?.supports(bankKey)){const mini=window.studyMiniMock.createButton(bankKey);mini.classList.add("design-mini-mock");mini.setAttribute("aria-label","Share a 5-question mini-mock");toolbar.append(mini)}
+ if(!libraryAccount&&tabs.some(s=>s.id==="resources")){const resourcesLink=link("button secondary guest-resource-link","PDFs & resources",pathURL([...ids,"resources"]));studyActions.append(resourcesLink);studyActions.hidden=false;}
+
+ if(selected.mode==="osce"&&current.id==="imd"&&window.studyFriendOsce){const friendLink=window.studyFriendOsce.startLink("imd");friendLink.classList.add("design-friend-osce");studyActions.append(friendLink);studyActions.hidden=false}
+ if(libraryAccount&&mobileQuestionRoute&&!station&&window.studyMiniMock?.supports(bankKey)){const mini=window.studyMiniMock.createButton(bankKey);mini.classList.add("design-mini-mock");mini.setAttribute("aria-label","Share a 5-question mini-mock");studyActions.append(mini);studyActions.hidden=false}
 
  window.studyNavMotion?.render(nav,view,current.id,selected.id);
  const canHighlight=mobileQuestionRoute||(current.id==="obgyn"&&selected.id==="osce"&&station==="quiz");
@@ -12708,6 +12826,7 @@ function draw(){
     if(v?.frame?.isConnected&&v.mode===selected.id&&v.account===libraryAccount&&libraryAccount===accounts.identity())
      v.frame.contentWindow?.postMessage({type:"study-interface-action",channel:v.channel,action:v.mode==="osce"?"stations":action},"*");
    }:null,
+   resourcesHref:tabs.some(s=>s.id==="resources")?pathURL([...ids,"resources"]):null,resourcesOpen:selected.id==="resources",
    selectedSection:selected.id,reviewHref:selected.id==="mcq"&&current.id!=="imd"?pathURL([...ids,"mcq","practice","missed"]):null,
    leaderboardHref:leaderboard?pathURL([...ids,"leaderboard"]):null,boardOpen:selected.id==="leaderboard",
    growthHref:growth?pathURL([...ids,"growth"]):null,growthOpen:selected.id==="growth",
