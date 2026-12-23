@@ -441,6 +441,9 @@ body.study-full .study-content.ambmc-pane{overflow:auto;overscroll-behavior:cont
 
 .ambmc-context{white-space:pre-wrap;line-height:1.5;margin:0 0 1rem}
 
+/* Keep ordinary practice navigation aligned to both bottom corners. */
+.ambmc-practice-nav>.ambmc-next-question{margin-inline-start:auto}
+
 
 /* The project navigation stays neutral; each full-screen block has its own palette. */
 body[data-study-block="amb"]{
@@ -5436,6 +5439,7 @@ window.ambMcq=(()=>{
    const jump=btn("Previous",()=>{while(ix>0){ix--;if(!inRetryLane||retryEligible(qs[ix])){clear();break}}});
    jump.disabled=ix===0||inRetryLane&&!qs.slice(0,ix).some(retryEligible);
    const actions=questionId?controls():controls(jump);
+   actions.classList.add("ambmc-practice-nav");next.classList.add("ambmc-next-question");
    if(!key&&!checked)actions.append(btn(q.ospe?"Reveal source answer":"View source notes",()=>reveal(null),"button"));
    if(!questionId&&(!freshOnly||ix<qs.length-1))actions.append(next);
    else if(!questionId&&checked&&cardIndex<0)actions.append(back("Back to topics",parent,"button primary"));
