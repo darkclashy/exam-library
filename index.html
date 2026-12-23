@@ -3783,7 +3783,7 @@ html[data-study-interface]:not([data-study-interface=cherry]) body[data-imd-inte
 }
 html[data-study-interface]:not([data-study-interface=cherry]) body[data-imd-interface=osce] #panel-station-title{font-family:var(--imd-display);font-size:clamp(1.2rem,2vw,1.65rem);color:var(--imd-ink)!important}
 html[data-study-interface]:not([data-study-interface=cherry]) body[data-imd-interface=osce] #panel-body{padding:clamp(12px,2vw,20px)!important;gap:10px!important}
-html[data-study-interface]:not([data-study-interface=cherry]) body[data-imd-interface=osce] #panel-body :is(.osce-card,.osce-card-tint){min-height:0!important;border-radius:0!important;padding:12px 14px!important;box-shadow:none!important}
+html[data-study-interface]:not([data-study-interface=cherry]) body[data-imd-interface=osce] #panel-body :is(.osce-card,.osce-card-tint){border-radius:0!important;padding:12px 14px!important;box-shadow:none!important}
 html[data-study-interface]:not([data-study-interface=cherry]) body[data-imd-interface=osce] #panel-body .lead-label{
  font-family:var(--imd-mono);color:var(--imd-accent)!important;letter-spacing:.035em
 }
@@ -3835,6 +3835,82 @@ html[data-study-interface=studio] body[data-imd-interface=osce] #view-quiz #quiz
 html[data-frame-style=custom] body[data-imd-interface] :is(.imd-topic-card>div:first-child>div,#view-home>.max-w-5xl>div:not(.text-center)>div:first-child){background:transparent!important}
 html[data-theme=minecraft][data-study-interface] body[data-imd-interface] :is(.imd-portal-top h2,#view-home h1,#panel-station-title){
  font-family:var(--voxel-display,ExamVoxel,monospace)!important;letter-spacing:0!important;text-transform:none
+}
+
+/* Station reader: its viewport may shrink, but the clinical sections must not.
+   The flex column originally allowed notes to shrink to zero under long cases
+   (notably Acute MI/ECG). Keep the notes in normal flow, scroll only the reader,
+   and reserve space for the actual top bar / narrow-screen controls. */
+body[data-imd-interface=osce] #floating-right-panel:not(.hidden){
+ display:flex;flex-direction:column;min-height:0;overflow:hidden;
+ top:max(calc(var(--study-frame-top,0px) + 76px),var(--imd-osce-top,76px));bottom:20px;
+ width:min(640px,calc((100vw - var(--study-frame-left,0px)) * .52));height:auto;
+}
+body[data-imd-interface=osce] #panel-header{
+ flex:0 0 auto;min-width:0;gap:10px;overflow-wrap:anywhere;
+}
+body[data-imd-interface=osce] #panel-header>div{min-width:0}
+body[data-imd-interface=osce] #panel-step-counter{flex:0 1 auto;text-align:end}
+body[data-imd-interface=osce] #panel-body{
+ flex:1 1 0%;min-height:0;min-width:0;
+ overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;
+ -webkit-overflow-scrolling:touch;scrollbar-gutter:stable;
+ touch-action:pan-y;user-select:text;
+}
+body[data-imd-interface=osce] #panel-body>*,body[data-imd-interface=osce] #panel-body .osce-card>*{
+ flex:0 0 auto!important;min-width:0;max-width:100%;overflow-wrap:anywhere;
+}
+body[data-imd-interface=osce] #panel-body :is(.osce-card,.osce-card-tint,.osce-card-sand){
+ height:auto!important;max-height:none!important;min-height:max-content!important;
+ overflow:visible;
+}
+body[data-imd-interface=osce] #panel-body :is(img,svg,video,canvas){max-width:100%}
+body[data-imd-interface=osce] #panel-body .ecg-paper-frame{
+ max-width:100%;overflow-x:auto;flex-shrink:0;
+}
+/* These are fixed overlays, so the parent's iframe inner-view padding does
+   not reach them. Apply the authenticated rail/header measurements directly. */
+body[data-imd-interface=osce] #floating-topbar{
+ top:calc(var(--study-frame-top,0px) + 12px);
+ left:calc(var(--study-frame-left,0px) + 16px);right:16px;
+}
+body[data-imd-interface=osce] #floating-topbar>div:first-child{
+ min-width:0;max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain;
+}
+body[data-imd-interface=osce] #fullscreen-3d-wrap{
+ /* Translate its canvas AND hotspots together: identical local coordinates,
+    no change to WebGL projection, camera interaction, or clinical geometry. */
+ transform:translateX(calc(var(--study-frame-left,0px) * .5));
+}
+body[data-imd-interface=osce] #topbar-tabs{flex-shrink:0}
+body[data-imd-interface=osce] #floating-bottom-controls:not(.hidden){
+ left:calc(var(--study-frame-left,0px) + 20px);
+ max-width:calc((100vw - var(--study-frame-left,0px)) * .48 - 36px);overflow-y:auto;max-height:28vh;
+}
+@media(max-width:768px){
+ body[data-imd-interface=osce] #floating-bottom-controls:not(.hidden){
+  left:calc(var(--study-frame-left,0px) + 12px);right:12px;bottom:12px;width:max-content;max-width:calc(100% - var(--study-frame-left,0px) - 24px);
+ }
+ body[data-imd-interface=osce] #floating-right-panel:not(.hidden){
+  left:calc(var(--study-frame-left,0px) + 12px);right:12px;width:auto;top:auto;
+  bottom:var(--imd-osce-bottom,68px);
+  height:min(54vh,max(0px,calc(100vh - max(calc(var(--study-frame-top,0px) + 60px),var(--imd-osce-top,76px)) - var(--imd-osce-bottom,68px))));
+  height:min(54dvh,max(0px,calc(100dvh - max(calc(var(--study-frame-top,0px) + 60px),var(--imd-osce-top,76px)) - var(--imd-osce-bottom,68px))));
+ }
+}
+
+/* The iframe itself scrolls. Do not pin the dashboard heading over its metrics
+   (especially when a saved scroll position is restored in Cherry). All views
+   retain their existing navigation/answer controls in normal document flow. */
+body[data-imd-interface=mcq] #view-mcq .imd-portal-top{
+ position:static!important;inset:auto!important;z-index:auto!important;
+ flex:0 0 auto;min-width:0;
+}
+body[data-imd-interface=mcq] #view-mcq #imd-dashboard-actions{
+ flex-wrap:wrap;min-width:0;
+}
+body[data-imd-interface=mcq] #view-mcq #mcq-stats-bar{
+ flex:0 0 auto;min-width:0;
 }
 
 /* Cross-surface fidelity: a compact ruled breadcrumb rather than a large
@@ -3906,6 +3982,335 @@ html[data-theme="minecraft"][data-study-interface] body :is(.ambmc-board-title h
 }
 html.study-compact-input[data-study-interface="cherry"] body.study-full.study-mcq-reading .study-view.study-with-tools{--study-content-left:0px}
 html[data-study-interface="cherry"][data-preset-theme^="original-"] body.study-full main>.top .study-tabs[data-motion-tabs] .tab[aria-current]{color:#fff}
+
+/* Approved Studio workbench: measured native data, real 16-step coverage,
+   a single tactile console instead of rounded cards. Scoped to Studio only. */
+.native-studio-feature,.imd-studio-only{display:none}
+html[data-study-interface="studio"]{
+ --studio-pad-off:#383c36;--studio-pad-edge:#606861;--studio-pad-on:#ecc379;--studio-pad-on-edge:#97632a;
+ --studio-console-accent:#f3c57c;
+}
+html[data-study-interface="studio"]:is([data-preset-theme]:not([data-preset-theme^="original-"]),[data-theme="minecraft"],[data-frame-style]:not([data-frame-style^="original-"])) {
+ --studio-pad-off:color-mix(in srgb,var(--design-sidebar) 88%,var(--design-heavy));
+ --studio-pad-edge:var(--design-heavy);--studio-pad-on:var(--design-accent);--studio-pad-on-edge:var(--design-line);
+ --studio-console-accent:var(--design-accent-weak,var(--design-accent));
+}
+html[data-study-interface="studio"] body .ambmc-dashboard .native-studio-feature,
+html[data-study-interface="studio"] body[data-imd-interface="mcq"] .imd-studio-feature[data-studio-visible]{
+ display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0 10px;margin:0;
+ color:var(--design-ink);font:600 12px/1.4 var(--design-sans);
+}
+html[data-study-interface="studio"] body :is(.native-studio-feature,.imd-studio-feature) strong{font:700 11px/1.4 var(--design-mono);letter-spacing:.08em;color:var(--design-accent)}
+html[data-study-interface="studio"] body :is(.native-studio-feature,.imd-studio-feature) p{margin:2px 0 0;color:var(--design-muted);font:400 12px/1.4 var(--design-sans)}
+html[data-study-interface="studio"] body :is(.native-studio-led,.imd-studio-led){white-space:nowrap;display:flex;align-items:center;gap:7px;border:1px solid #5c7263;background:#25322b;color:#a9e0bc;font:700 10px/1 var(--design-mono);padding:8px 10px}
+html[data-study-interface="studio"] body :is(.native-studio-led,.imd-studio-led)::before{content:"";display:block;width:7px;height:7px;border-radius:50%;background:#9ceaac;box-shadow:0 0 6px #8bea9d}
+html[data-study-interface="studio"] body .ambmc-dashboard .ambmc-stats{margin-bottom:24px}
+html[data-study-interface="studio"] body .ambmc-dashboard .interface-board-shortcuts{order:2;margin-top:0;margin-bottom:18px}
+html[data-study-interface="studio"] body .ambmc-dashboard .interface-tools-shelf{order:3}
+html[data-study-interface="studio"] body .ambmc-dashboard .interface-native-index .ambmc-spec-tabs{gap:5px;border:0;background:transparent;padding-bottom:4px}
+html[data-study-interface="studio"] body .ambmc-dashboard .interface-native-index .ambmc-spec-tabs .tab{
+ background:var(--design-surface)!important;color:var(--design-ink)!important;border:1px solid var(--design-heavy)!important;border-radius:0!important;
+ padding:8px 11px;box-shadow:0 2px 0 var(--design-heavy)!important
+}
+html[data-study-interface="studio"] body .ambmc-dashboard .interface-native-index .ambmc-spec-tabs .tab[aria-current="page"]{
+ background:var(--studio-console-accent)!important;color:#242b23!important;border-color:var(--studio-pad-on-edge)!important
+}
+html[data-study-interface="studio"] body .ambmc-dashboard .interface-native-index .ambmc-topic-grid{
+ background:var(--design-surface)!important;border:2px solid var(--design-heavy)!important;box-shadow:4px 4px 0 #0002!important;border-radius:0!important;
+ padding:8px!important;gap:0!important
+}
+html[data-study-interface="studio"] body .ambmc-dashboard .interface-native-index .ambmc-topic-card{
+ background:transparent!important;border:0!important;border-bottom:1px solid var(--design-line)!important;border-radius:0!important;box-shadow:none!important;
+ transform:none!important;min-height:61px;opacity:1
+}
+html[data-study-interface="studio"] body .ambmc-dashboard .interface-native-index .ambmc-topic-card:hover{background:var(--design-accent-weak)!important}
+html[data-study-interface="studio"] body .ambmc-dashboard .interface-native-index .ambmc-topic-card .interface-row-name{color:var(--design-ink)!important}
+html[data-study-interface="studio"] body .ambmc-dashboard .interface-sequencer i,
+html[data-study-interface="studio"] body[data-imd-interface="mcq"] .imd-studio-pads i{
+ display:block;height:23px;background:var(--studio-pad-off)!important;border:1px solid var(--studio-pad-edge)!important;border-radius:0!important;box-shadow:inset 1px 1px #ffffff25,inset -1px -2px #0002!important
+}
+html[data-study-interface="studio"] body .ambmc-dashboard .interface-sequencer i:nth-child(4n+1),
+html[data-study-interface="studio"] body[data-imd-interface="mcq"] .imd-studio-pads i:nth-child(4n+1){border-left:2px solid #8b9290!important}
+html[data-study-interface="studio"] body .ambmc-dashboard .interface-sequencer i.lit,
+html[data-study-interface="studio"] body[data-imd-interface="mcq"] .imd-studio-pads i.lit{
+ background:var(--studio-pad-on)!important;border-color:var(--studio-pad-on-edge)!important;box-shadow:inset 0 0 7px #fce3a6!important
+}
+/* IMD legacy document receives the same visual treatment. Original controls
+   and original cards stay in place outside the Studio interface. */
+html[data-study-interface="studio"] body[data-imd-interface="mcq"] .imd-portal-top[data-studio-topic-index]{
+ display:flex!important;flex-wrap:nowrap;align-items:flex-end;justify-content:space-between;padding:23px 0 18px!important;border:0!important;gap:16px!important
+}
+html[data-study-interface="studio"] body[data-imd-interface="mcq"] .imd-portal-top[data-studio-topic-index]>div:first-child{display:none!important}
+html[data-study-interface="studio"] body[data-imd-interface="mcq"] .imd-portal-top[data-studio-topic-index] .imd-studio-title{display:block;min-width:0}
+html[data-study-interface="studio"] body[data-imd-interface="mcq"] .imd-studio-eyebrow{display:block;color:var(--imd-accent)!important;font:700 11px var(--imd-mono);letter-spacing:.08em}
+html[data-study-interface="studio"] body[data-imd-interface="mcq"] .imd-studio-name{
+ display:block;font:900 clamp(34px,4.8vw,64px)/.91 var(--imd-sans);letter-spacing:-.07em;margin:10px 0;color:var(--imd-ink)!important;overflow-wrap:anywhere
+}
+html[data-study-interface="studio"] body[data-imd-interface="mcq"] .imd-studio-desc{font:400 15px/1.5 var(--imd-sans);color:var(--imd-muted)!important;margin:0}
+html[data-study-interface="studio"] body[data-imd-interface="mcq"] .imd-portal-top[data-studio-topic-index] .imd-studio-module{
+ display:grid;flex:none;gap:4px;padding:9px 13px;background:#192321!important;color:#c5d0ad!important;border:2px solid var(--imd-heavy)!important;box-shadow:3px 3px #0003;font:10px/1.4 var(--imd-mono)
+}
+html[data-study-interface="studio"] body[data-imd-interface="mcq"] .imd-studio-module strong{color:#f3c57c!important;font:700 24px/1 var(--imd-mono)}
+html[data-study-interface="studio"] body[data-imd-interface="mcq"] #mcq-stats-bar:not(.hidden){margin-bottom:12px;background:var(--imd-surface)!important;border:1px solid var(--imd-heavy)!important;box-shadow:0 4px 0 #0004!important;border-radius:0!important}
+html[data-study-interface="studio"] body[data-imd-interface="mcq"] #mcq-stats-bar>div{background:transparent!important}
+html[data-study-interface="studio"] body[data-imd-interface="mcq"] #mcq-stats-bar>div>div:nth-child(2){font:700 30px/1.1 var(--imd-mono)!important}
+html[data-study-interface="studio"] body[data-imd-interface="mcq"] .imd-studio-index-toolbar[data-studio-visible]{
+ display:flex;align-items:center;justify-content:space-between;gap:10px
+}
+html[data-study-interface="studio"] body[data-imd-interface="mcq"] .imd-studio-index-toolbar h3{font:800 23px/1 var(--imd-sans);text-transform:uppercase;color:var(--imd-ink)!important;margin:0}
+html[data-study-interface="studio"] body[data-imd-interface="mcq"] .imd-studio-search{
+ padding:8px 10px;width:min(250px,55%);min-width:0;color:var(--imd-ink)!important;background:var(--imd-surface)!important;border:1px solid var(--imd-heavy)!important;border-radius:0!important;box-shadow:none!important;font:13px var(--imd-sans)
+}
+html[data-study-interface="studio"] body[data-imd-interface="mcq"] :is(#imd-practice-lanes,#mcq-filter-tabs):not(.hidden){gap:5px!important;border:0!important;padding-bottom:4px}
+html[data-study-interface="studio"] body[data-imd-interface="mcq"] :is(#imd-dashboard-actions,#imd-practice-lanes,#mcq-filter-tabs)>button{
+ background:var(--imd-surface)!important;color:var(--imd-ink)!important;border:1px solid var(--imd-heavy)!important;border-radius:0!important;
+ padding:8px 11px!important;box-shadow:0 2px 0 var(--imd-heavy)!important;font:600 12px var(--imd-sans)!important
+}
+html[data-study-interface="studio"] body[data-imd-interface="mcq"] :is(#imd-practice-lanes,#mcq-filter-tabs)>button:is([aria-pressed="true"],[class~="bg-[#2A6F72]"]){
+ background:var(--studio-console-accent)!important;color:#242b23!important;border-color:var(--studio-pad-on-edge)!important
+}
+html[data-study-interface="studio"] body[data-imd-interface="mcq"] #mcq-topic-grid:not(.hidden){
+ background:var(--imd-surface)!important;border:2px solid var(--imd-heavy)!important;box-shadow:4px 4px 0 #0002!important;border-radius:0!important;
+ padding:8px!important;gap:0!important;grid-template-columns:minmax(0,1fr)!important
+}
+html[data-study-interface="studio"] body[data-imd-interface="mcq"] #mcq-topic-grid>.imd-topic-card:has(.imd-studio-pads){
+ display:grid!important;grid-template-columns:32px minmax(0,1.5fr) minmax(0,2fr) 48px!important;gap:10px!important;align-items:center;
+ background:transparent!important;border:0!important;border-bottom:1px solid var(--imd-line)!important;border-radius:0!important;box-shadow:none!important;
+ min-height:61px;padding:11px 8px!important;opacity:1;transform:none!important
+}
+html[data-study-interface="studio"] body[data-imd-interface="mcq"] #mcq-topic-grid>.imd-topic-card[data-studio-filtered]{display:none!important}
+html[data-study-interface="studio"] body[data-imd-interface="mcq"] #mcq-topic-grid>.imd-topic-card:has(.imd-studio-pads):hover{background:var(--design-accent-weak,var(--imd-paper))!important}
+html[data-study-interface="studio"] body[data-imd-interface="mcq"] #mcq-topic-grid>.imd-topic-card:has(.imd-studio-pads)>div:first-child{grid-area:1/2/2/3;display:flex!important;flex-direction:column;align-items:flex-start;gap:4px!important}
+html[data-study-interface="studio"] body[data-imd-interface="mcq"] #mcq-topic-grid>.imd-topic-card:has(.imd-studio-pads)>div:first-child>div:first-child{display:none!important}
+html[data-study-interface="studio"] body[data-imd-interface="mcq"] #mcq-topic-grid>.imd-topic-card:has(.imd-studio-pads)>div:nth-child(2){display:none!important}
+html[data-study-interface="studio"] body[data-imd-interface="mcq"] .imd-topic-card h3{font:700 15px/1.25 var(--imd-sans)!important;margin:0;color:var(--imd-ink)!important}
+html[data-study-interface="studio"] body[data-imd-interface="mcq"] .imd-topic-card p{font:400 12px/1.25 var(--imd-sans)!important;margin:0;color:var(--imd-muted)!important}
+html[data-study-interface="studio"] body[data-imd-interface="mcq"] .imd-studio-lane-sub{display:block;font:400 11px/1.25 var(--imd-mono);color:var(--imd-muted)!important}
+html[data-study-interface="studio"] body[data-imd-interface="mcq"] .imd-studio-lane-no{display:block;grid-area:1/1/2/2;color:var(--imd-accent)!important;font:700 13px var(--imd-mono)}
+html[data-study-interface="studio"] body[data-imd-interface="mcq"] .imd-studio-pads{display:grid;grid-area:1/3/2/4;grid-template-columns:repeat(16,minmax(0,1fr));gap:3px;min-width:0}
+html[data-study-interface="studio"] body[data-imd-interface="mcq"] .imd-studio-lane-count{display:block;grid-area:1/4/2/5;text-align:right;font:700 13px var(--imd-mono);color:var(--imd-muted)!important}
+html[data-study-interface="studio"] body[data-imd-interface="mcq"] .imd-studio-empty:not([hidden]){display:block;color:var(--imd-muted)}
+@media(max-width:740px){
+ html[data-study-interface="studio"] body :is(.native-studio-led,.imd-studio-led){display:none}
+ html[data-study-interface="studio"] body[data-imd-interface="mcq"] .imd-studio-module{display:none!important}
+ html[data-study-interface="studio"] body[data-imd-interface="mcq"] .imd-studio-name{font-size:35px}
+ html[data-study-interface="studio"] body[data-imd-interface="mcq"] #mcq-topic-grid>.imd-topic-card:has(.imd-studio-pads){grid-template-columns:24px minmax(0,1fr) 42px!important;padding:10px 4px!important;gap:7px!important}
+ html[data-study-interface="studio"] body[data-imd-interface="mcq"] .imd-studio-pads{grid-area:2/2/3/4}
+ html[data-study-interface="studio"] body[data-imd-interface="mcq"] .imd-studio-lane-count{grid-area:1/3/2/4}
+ html[data-study-interface="studio"] body .ambmc-dashboard .interface-sequencer i,html[data-study-interface="studio"] body[data-imd-interface="mcq"] .imd-studio-pads i{height:15px}
+}
+/* One compact pocket keeps every original action reachable while giving
+   lecture lanes the first screen, like the approved Studio board. */
+html[data-study-interface="studio"] body[data-imd-interface="mcq"] .imd-studio-tools[data-studio-visible]{
+ display:block;border:1px solid var(--imd-line);background:var(--imd-surface);margin:0;padding:0 10px;border-radius:0;
+}
+html[data-study-interface="studio"] body[data-imd-interface="mcq"] .imd-studio-tools summary{
+ font:700 12px/1.5 var(--imd-sans);color:var(--imd-ink);padding:6px;cursor:pointer;
+}
+html[data-study-interface="studio"] body[data-imd-interface="mcq"] .imd-studio-tools[open]>:not(summary){margin:9px 0}
+html[data-study-interface="studio"] body[data-imd-interface="mcq"] .imd-studio-tools #imd-bookmark-library{border:0!important;box-shadow:none!important;padding:3px 0!important}
+html[data-study-interface="studio"] body.study-full .study-tools-rail[data-expanded=true] .study-tool-row{
+ background:color-mix(in srgb,var(--design-sidebar) 84%,var(--design-side-muted));border:1px solid color-mix(in srgb,var(--design-side-muted) 47%,var(--design-sidebar));border-radius:0!important;margin-block:2px;
+}
+html[data-study-interface="studio"] body.study-full .study-tools-rail[data-expanded=true] .study-tool-row[aria-current=page]{
+ color:var(--design-sidebar)!important;background:var(--studio-console-accent)!important;border-color:var(--studio-pad-on-edge);
+}
+/* Theme-specific selections stay readable on darker illustrated materials;
+   the base gold-on-charcoal Studio treatment remains unchanged. */
+html[data-study-interface="studio"]:is([data-preset-theme]:not([data-preset-theme^="original-"]),[data-frame-style]:not([data-frame-style^="original-"]),[data-theme="minecraft"]) body :is(
+ .ambmc-dashboard .interface-native-index .ambmc-spec-tabs .tab[aria-current="page"],
+ .study-tools-rail[data-expanded=true] .study-tool-row[aria-current=page],
+ #imd-practice-lanes>button[aria-pressed="true"],#mcq-filter-tabs>button[aria-pressed="true"],
+ #imd-practice-lanes>button[class~="bg-[#2A6F72]"],#mcq-filter-tabs>button[class~="bg-[#2A6F72]"]
+){color:var(--design-ink)!important}
+html[data-study-interface="studio"][data-theme="minecraft"] body.study-full .study-tools-rail[data-expanded=true] .study-tool-row{
+ background:#33452f var(--voxel-wood) center/42px!important;color:#fff7dd!important;border:1px solid #75905b!important;
+}
+
+/* Navigation is one stable set of real links in every interface. The theme
+   changes materials and colors, never the positioning or hit targets. */
+html[data-study-interface] body.study-full #main > .top{
+ display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"crumb actions" "tabs tabs";
+ align-items:center;column-gap:12px;row-gap:5px;min-width:0;max-width:none;
+ padding:7px 10px;box-sizing:border-box;z-index:12;
+}
+html[data-study-interface] body.study-full #main > .top #crumbs{
+ grid-area:crumb;display:block!important;min-width:0;max-width:100%;overflow-x:auto;overflow-y:hidden;
+ scrollbar-width:thin;line-height:1.3;padding:2px 0 3px;
+}
+html[data-study-interface] body.study-full #main > .top .design-study-crumb{
+ display:flex;align-items:center;width:max-content;gap:7px;white-space:nowrap;font-size:12px;line-height:1.35
+}
+html[data-study-interface] body.study-full #main > .top .design-study-crumb a{
+ display:inline-block;flex:none;padding:6px 2px;color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;opacity:.95;font-weight:650
+}
+html[data-study-interface] body.study-full #main > .top .design-study-crumb a:is(:hover,:focus-visible){opacity:1;color:var(--theme-accent,var(--green))}
+html[data-study-interface] body.study-full #main > .top .design-crumb-separator{opacity:.65}
+html[data-study-interface] body.study-full #main > .top .design-crumb-page{font-weight:700;color:inherit}
+html[data-study-interface] body.study-full #main > .top #workspace-tools{
+ grid-area:tabs;display:flex!important;min-width:0;max-width:100%;gap:7px;align-items:center;flex-wrap:wrap;
+}
+html[data-study-interface] body.study-full #main > .top #workspace-tools :is(.study-back,.study-label){display:none}
+html[data-study-interface] body.study-full #main > .top .header-tools{
+ grid-area:actions;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:5px;min-width:0;max-width:100%
+}
+html[data-study-interface] body.study-full #main > .top .study-tabs{
+ display:flex;flex-wrap:wrap;min-width:0;max-width:100%;gap:3px;align-items:center
+}
+html[data-study-interface] body.study-full #main > .top .study-tabs .tab{
+ min-width:0;min-height:30px;white-space:normal;line-height:1.2;padding:6px 9px;text-align:center
+}
+html[data-study-interface] body.study-full #main > .top .study-tab-indicator{display:none!important}
+/* A real selected tab, not a moving pill whose measurements become stale
+   while fonts/styles and responsive grid lanes change. */
+html[data-study-interface]:not([data-study-interface=cherry],[data-theme=minecraft]) body.study-full #main > .top .study-tabs .tab[aria-current=page]{
+ background:color-mix(in srgb,var(--design-accent) 14%,var(--design-surface))!important;color:var(--design-ink)!important;border-block-end:2px solid var(--design-accent)!important
+}
+html[data-study-interface=cherry]:not([data-theme=minecraft]) body.study-full #main > .top .study-tabs .tab[aria-current=page]{
+ background:var(--theme-action,var(--dark))!important;color:var(--theme-good,#fff)!important;border-color:var(--theme-edge,var(--line))!important
+}
+html[data-study-interface][data-theme=minecraft] body.study-full #main > .top .study-tabs .tab[aria-current=page]{
+ background:#855a1d var(--voxel-wood) center/38px!important;color:#fffce3!important;border:1px solid #f2d18c!important;box-shadow:inset 1px 2px #ffc666!important
+}
+html[data-study-interface] body.study-full #main>.top :is(a,button,.tab):is(:hover,:focus-visible){transform:none!important;scale:none!important}
+html[data-study-interface] body.study-full .study-tools-rail .study-tool-row:is(:hover,:focus-visible){transform:none!important;scale:none!important}
+@media(min-width:1500px){
+ html[data-study-interface] body.study-full #main > .top{
+  grid-template-columns:minmax(200px,auto) minmax(0,1fr) auto;grid-template-areas:"crumb tabs actions"
+ }
+}
+@media(max-width:670px){
+ html[data-study-interface] body.study-full #main > .top{
+  grid-template-columns:minmax(0,1fr);grid-template-areas:"crumb" "actions" "tabs";padding:5px 7px;row-gap:4px;
+ }
+ html[data-study-interface] body.study-full #main > .top .header-tools{justify-content:flex-start;gap:4px}
+ html[data-study-interface] body.study-full #main > .top .study-tabs .tab{padding:5px 6px;min-height:26px;font-size:12px}
+}
+@media(max-width:740px){
+ html[data-study-interface] body.study-full.mobile-mcq-toolbar-hidden #main > .top{display:none!important}
+}
+@media(hover:none) and (pointer:coarse) and (max-width:930px){
+ html[data-study-interface] body.study-full #main > .top{inset-inline:7px!important}
+}
+html.study-compact-input[data-study-interface] body.study-full.study-mcq-reading .study-view.study-with-tools{--study-content-left:0px}
+html.study-compact-input[data-study-interface] body.study-full.study-mcq-reading #main > .top{inset-inline:7px!important}
+/* Restore the authentic blue tile favicon, not an EL/E|L monogram.
+   Inline exact existing vector bytes keep it independent of hosting path. */
+html[data-study-interface] body :is(.brandmark,.design-emblem){
+ background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect fill='%23087CF0' x='3' y='3' width='14' height='14' rx='2.8'/%3E%3Crect fill='%232AADEB' x='20' y='3' width='9' height='9' rx='2.6'/%3E%3Crect fill='%2370C5F8' x='3' y='20' width='9' height='9' rx='2.6'/%3E%3Crect fill='%231687E3' x='15' y='15' width='14' height='14' rx='2.8'/%3E%3C/svg%3E") center/contain no-repeat!important;
+ border:0!important;box-shadow:none!important;border-radius:0!important;color:transparent!important;font-size:0!important;text-shadow:none!important;transform:none!important;image-rendering:auto!important;
+}
+html[data-study-interface] body :is(.brandmark,.design-emblem)::before{content:none!important;display:none!important}
+html[data-study-interface] body.study-full #workspace-tools .design-friend-osce{
+ margin:0;min-height:30px;padding:6px 8px;white-space:normal;line-height:1.2;font-size:12px;
+}
+html[data-study-interface] body.study-full #main>.top #sync-status:not(:empty){
+ position:static!important;inset:auto!important;margin:0!important;padding:3px 6px!important;
+ max-inline-size:min(230px,38vw);font-size:11px;line-height:1.25;border:0;box-shadow:none;background:transparent!important;
+ pointer-events:auto;overflow-wrap:anywhere;
+}
+html[data-study-interface] body.study-full #main>.top #sync-status:empty{display:none}
+
+/* Shared original contour paper. It is a single viewport-aligned background
+   behind the library, not a texture on question cards, diagrams, or answers.
+   Artwork themes and custom wallpaper retain their distinct existing assets. */
+html[data-study-interface]:not([data-theme="minecraft"],[data-frame-style],[data-frame-preset]):is(:not([data-preset-theme]),[data-preset-theme^="original-"]){
+ --atlas-paper-base:var(--design-paper,#f3efe8);
+ --atlas-contours:url("https://university-exam-library-w4t8u3.huedreindeer256.chatgpt.site/theme-assets/atlas-contours-light.svg");
+ --atlas-blossoms:url("https://university-exam-library-w4t8u3.huedreindeer256.chatgpt.site/theme-assets/atlas-blossoms-light.svg");
+ --atlas-rose:#ebc4cc80;
+ --atlas-sage:#c6d4b853;
+ --atlas-detail:linear-gradient(transparent,transparent);
+ --atlas-detail-size:auto;
+}
+html[data-study-interface][data-theme="dark"]:not([data-frame-style],[data-frame-preset]):is(:not([data-preset-theme]),[data-preset-theme="original-dark"]){
+ --atlas-contours:url("https://university-exam-library-w4t8u3.huedreindeer256.chatgpt.site/theme-assets/atlas-contours-dark.svg");
+ --atlas-blossoms:url("https://university-exam-library-w4t8u3.huedreindeer256.chatgpt.site/theme-assets/atlas-blossoms-dark.svg");
+ --atlas-rose:#6c46566b;
+ --atlas-sage:#314939aa;
+}
+html[data-study-interface="cherry"]:not([data-theme="minecraft"],[data-frame-style],[data-frame-preset]):is(:not([data-preset-theme]),[data-preset-theme^="original-"]){--atlas-paper-base:#f3efe8}
+html[data-study-interface="cherry"][data-theme="dark"]:not([data-frame-style],[data-frame-preset]):is(:not([data-preset-theme]),[data-preset-theme="original-dark"]){--atlas-paper-base:#17231e}
+/* Retain Studio's tactile prototype dot grid, faint enough that the original
+   sweeping line artwork remains the primary visual pattern. */
+html[data-study-interface="studio"]:not([data-theme="minecraft"],[data-frame-style],[data-frame-preset]):is(:not([data-preset-theme]),[data-preset-theme^="original-"]){
+ --atlas-detail:radial-gradient(color-mix(in srgb,var(--design-heavy) 17%,transparent) .55px,transparent .85px);
+ --atlas-detail-size:7px 7px;
+}
+html[data-study-interface]:not([data-theme="minecraft"],[data-frame-style],[data-frame-preset]):is(:not([data-preset-theme]),[data-preset-theme^="original-"]) body:not(.reward-frame){
+ background-color:var(--atlas-paper-base)!important;
+ background-image:var(--atlas-detail),url("https://university-exam-library-w4t8u3.huedreindeer256.chatgpt.site/theme-assets/atlas-paper.png"),var(--atlas-contours),radial-gradient(ellipse at 94% 6%,var(--atlas-rose),transparent 54%),radial-gradient(ellipse at 3% 96%,var(--atlas-sage),transparent 55%)!important;
+ background-size:var(--atlas-detail-size),230px 230px,cover,cover,cover!important;
+ background-position:0 0,0 0,center center,right top,left bottom!important;
+ background-repeat:repeat,repeat,no-repeat,no-repeat,no-repeat!important;
+ background-attachment:fixed,fixed,fixed,fixed,fixed!important;
+}
+/* Do not repaint the paper halfway down on opening native MCQ, OSCE, OSPE,
+   SAQ, source resources, Friends, Room to Grow, or the original IMD frame.
+   In particular .study-view was an opaque full-viewport layer in all modes. */
+html[data-study-interface]:not([data-theme="minecraft"],[data-frame-style],[data-frame-preset]):is(:not([data-preset-theme]),[data-preset-theme^="original-"]) body:not(.reward-frame) :is(
+ main,#view,.study-view,.study-content,.study-viewport,.study-empty,.study-leaderboard-page,.amb-surface,.ambmc-pane,.growth-pane,.ob-shell,
+ .study-viewport iframe[data-study-theme-channel]
+){
+ background-color:transparent!important;background-image:none!important;
+}
+/* Cherry still has the original blossoms on its reading-room mastheads;
+   all alternate interfaces keep their own masthead/poster styles. */
+html[data-study-interface="cherry"]:not([data-theme="minecraft"],[data-frame-style],[data-frame-preset]):is(:not([data-preset-theme]),[data-preset-theme^="original-"]) body.study-full :is(.ambmc-board-bar,.amb-intro,.ob-head,.growth-hero){
+ background-image:linear-gradient(90deg,var(--white) 8%,color-mix(in srgb,var(--white) 65%,transparent) 55%,transparent 100%),var(--atlas-blossoms)!important;
+ background-size:cover,auto 115%;background-position:center,right center;background-repeat:no-repeat;
+}
+/* The parent supplies the contour layer. Frame markup is shared with legacy
+   portals through theme.frameMarkup; no duplicate opacity or fixed wallpaper.
+   Match only explicit original frame variants, never Minecraft or any preset
+   or user artwork (including Custom). Keep all reading panels opaque and
+   avoid touching iframe-embedded clinical images, ECGs or pelvic model. */
+html[data-study-interface][data-frame-style^="original-"]:not([data-theme="minecraft"],[data-frame-preset]),
+html[data-study-interface][data-frame-style^="original-"]:not([data-theme="minecraft"],[data-frame-preset]) body,
+html[data-study-interface][data-frame-style^="original-"]:not([data-theme="minecraft"],[data-frame-preset]) body :is(#view-home,#view-osce,#view-mcq,#view-quiz,#view-saq){
+ background-color:transparent!important;background-image:none!important;
+}
+/* iPad Safari fixed backgrounds may be rasterized at scroll-container size.
+   Parent has min viewport height, so scroll attachment uses one shared paper
+   layer without relying on the nested scrolling portal or an extra overlay. */
+@supports (-webkit-touch-callout:none){
+ html[data-study-interface]:not([data-theme="minecraft"],[data-frame-style],[data-frame-preset]):is(:not([data-preset-theme]),[data-preset-theme^="original-"]) body:not(.reward-frame){
+  background-attachment:scroll!important;
+ }
+}
+/* Portrait screens would otherwise crop both edge swirls out of a 3:2 SVG.
+   Anchor the same contour art at each opposite corner independently; these
+   are the original two portions, not a generic gradient or replacement art. */
+@media(max-aspect-ratio:4/5){
+ html[data-study-interface]:not([data-theme="minecraft"],[data-frame-style],[data-frame-preset]):is(:not([data-preset-theme]),[data-preset-theme^="original-"]) body:not(.reward-frame){
+  background-image:var(--atlas-detail),url("https://university-exam-library-w4t8u3.huedreindeer256.chatgpt.site/theme-assets/atlas-paper.png"),var(--atlas-contours),var(--atlas-contours),radial-gradient(ellipse at 94% 6%,var(--atlas-rose),transparent 54%),radial-gradient(ellipse at 3% 96%,var(--atlas-sage),transparent 55%)!important;
+  background-size:var(--atlas-detail-size),230px 230px,auto 58vh,auto 58vh,cover,cover!important;
+  background-position:0 0,0 0,right top,left bottom,right top,left bottom!important;
+  background-repeat:repeat,repeat,no-repeat,no-repeat,no-repeat,no-repeat!important;
+  background-attachment:scroll,scroll,scroll,scroll,scroll,scroll!important;
+ }
+}
+
+/* The legacy OSCE WebGL stage has its own opaque gradient; the renderer is
+   already alpha-enabled, so let the parent contour or named theme show. */
+html[data-study-interface] body[data-imd-interface="osce"] #fullscreen-3d-wrap{
+ background:transparent!important;
+}
+html[data-study-interface] body[data-imd-interface="osce"] #view-home{
+ backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
+html[data-study-interface] body[data-imd-model-unavailable=true] :is(#osce-canvas,#hotspots-layer){visibility:hidden}
+#imd-model-fallback{display:none}
+body[data-imd-model-unavailable=true]:has(#view-home.hidden):has(#view-quiz.hidden) #imd-model-fallback{
+ display:block;position:absolute;top:36%;left:8%;max-width:min(36%,400px);margin:0;padding:18px;
+ color:var(--design-ink,var(--ink));background:var(--design-surface,var(--glass-bg));border:1px solid var(--design-line,var(--glass-border));border-radius:10px;
+ font:600 15px/1.5 system-ui,sans-serif;text-align:center
+}
+@media(max-width:768px){body[data-imd-model-unavailable=true]:has(#view-home.hidden):has(#view-quiz.hidden) #imd-model-fallback{top:23%;left:12%;max-width:72%;padding:10px;font-size:13px}}
+
+/* Empty-section and compiled-resource pages are also study canvases.
+   Preserve illustrated and custom wallpapers rather than paint a full opaque placeholder. */
+html[data-study-interface] body.study-full .study-empty{background:transparent!important}
 </style></head>
 <body data-library-access="checking">
 <div id="theme-fusion-scene" class="jjk-fusion" aria-hidden="true" hidden>
@@ -7126,6 +7531,9 @@ window.ambMcq=(()=>{
   if(!systemsAsTopics)selectors.append(specs);
   section.setAttribute("aria-label",h.textContent);section.append(selectors,shown);
   const tableHead=el("div",null,"interface-native interface-ledger-head");tableHead.append(...["No.","Topic / subject","Questions","Coverage",""].map(x=>el("span",x)));tableHead.setAttribute("aria-hidden","true");section.append(tableHead);
+  const sequencerIntro=el("div",null,"native-studio-feature");
+  const sequencerCopy=el("div");sequencerCopy.append(el("strong","STUDY SEQUENCER"),el("p","Each lane represents a topic; illuminated segments show coverage, not accuracy."));
+  sequencerIntro.append(sequencerCopy,el("span","TOPIC INDEX READY","native-studio-led"));section.append(sequencerIntro);
   const grid=el("div",null,"ambmc-topic-grid");section.append(grid);root.append(section,toolsShelf);
   const allGroups=orderedCards(bank,cfg),indexNumbers=new Map(allGroups.map((g,i)=>[g,i+1]));
   const sorted=allGroups.filter(g=>systemsAsTopics||!spec||g.specialty===spec);
@@ -9917,7 +10325,7 @@ window.studySidebar=(()=>{
  }
  function railIdentity(config){
   const wrap=node("div","design-rail-identity"),brand=node("a","design-wordmark");brand.href=config.homeHref||"#/";
-  const emblem=node("span","design-emblem","EL"),word=node("span","design-wordmark-name");
+  const emblem=node("span","design-emblem"),word=node("span","design-wordmark-name");emblem.setAttribute("aria-hidden","true");
   word.append(node("strong","","Exam Library"),node("small","","UNIVERSITY STUDY HUB"));brand.append(emblem,word);
   const card=node("div","design-current-module");
   const codes={Neuro:"NEU 241",POD:"POD 231",MSI:"MSI 361","Internal Medicine":"MED 471"};
@@ -11707,7 +12115,10 @@ function syncStudyInsets(){
  // Keep the last visible top inset while the mobile bar is hidden. Scroll position stays put.
  const top=rect?.height&&!document.body.classList.contains("mobile-mcq-toolbar-hidden")?Math.min(240,Math.ceil(rect.bottom)+9):studyInsets.top;
  const insetStyle=getComputedStyle(view),rawInset=insetStyle.getPropertyValue("--study-content-left").trim();
- const left=Math.max(0,Math.min(260,rawInset.startsWith("calc(")?(view.querySelector(".study-tools-rail")?.getBoundingClientRect().right||0)+8:parseInt(rawInset,10)||0));
+ // Measure the actual dock, rather than assuming its CSS width from a theme.
+ // On touch layouts the dock folds into Menu and reserves no space.
+ const rail=view.querySelector(".study-tools-rail"),railRect=rail?.getBoundingClientRect();
+ const left=Math.max(0,Math.min(320,railRect?.width&&rawInset!=="0px"?(rawInset.startsWith("calc(")?Math.ceil(railRect.right+8):Math.ceil(railRect.right)):0));
  if(top===studyInsets.top&&left===studyInsets.left)return;
  studyInsets={top,left};
  document.body.style.setProperty("--study-content-top",top+"px");
@@ -11716,7 +12127,11 @@ function syncStudyInsets(){
 if(typeof ResizeObserver==="function"&&document.querySelector("main > .top"))
  new ResizeObserver(syncStudyInsets).observe(document.querySelector("main > .top"));
 addEventListener("resize",syncStudyInsets,{passive:true});
-document.addEventListener("study-interface-change",()=>requestAnimationFrame(syncStudyInsets));
+// Theme changes can alter rendered widths and fonts without navigation.
+ const queueStudyInsets=()=>requestAnimationFrame(syncStudyInsets);
+ document.addEventListener("study-interface-change",queueStudyInsets);
+ document.addEventListener("study-native-theme",queueStudyInsets);
+ if(typeof MutationObserver==="function")new MutationObserver(queueStudyInsets).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme","data-preset-theme","data-study-interface"]});
 function mcqReadingState(present){
  const cls=document.body.classList, next=Boolean(mobileQuestionRoute&&present);
  if(cls.contains("study-mcq-reading")===next)return;
@@ -11826,11 +12241,11 @@ function bridge(initial,channel){
    return;
   }
   if(x.type==="study-interface-action"){
-   if(["practice","review","bookmarks","topics"].includes(x.action))dispatchEvent(new CustomEvent("study-interface-action",{detail:x.action}));
+   if(["practice","review","bookmarks","topics","stations"].includes(x.action))document.dispatchEvent(new CustomEvent("study-interface-action",{detail:x.action}));
    return;
   }
   if(x.type==="study-overlay-insets"){
-   if(Number.isInteger(x.top)&&x.top>=0&&x.top<=240&&Number.isInteger(x.left)&&x.left>=0&&x.left<=260){
+   if(Number.isInteger(x.top)&&x.top>=0&&x.top<=240&&Number.isInteger(x.left)&&x.left>=0&&x.left<=320){
     document.documentElement.style.setProperty("--study-frame-top",x.top+"px");
     document.documentElement.style.setProperty("--study-frame-left",x.left+"px");
    }
@@ -12149,7 +12564,7 @@ function draw(){
  const miniMockRoute=/^#\/mini-mock\/([^/]+)$/.exec(location.hash);
  const friendOsceRoute=window.studyFriendOsce?.active(location.hash);
  if((miniMockRoute&&window.studyMiniMock)||friendOsceRoute){
-   hubRail(null,[],0);catalogChrome(false);
+   hubRail(null,[],0);catalogChrome(false);if($("#sync-status")?.parentElement!==$("main"))$("#view").before($("#sync-status"));
    window.studyBrainrot?.workspace(null);window.studyNavMotion?.clear();
    const view=$("#view"),toolbar=$("#workspace-tools"),crumbs=$("#crumbs");
    document.body.classList.remove("study-full","library-home");delete document.body.dataset.studyBlock;
@@ -12166,7 +12581,7 @@ function draw(){
    return;
  }
  if(location.hash==="#/admin/accounts"&&window.studyAdminDashboard){
-   hubRail(null,[],0);catalogChrome(false);
+   hubRail(null,[],0);catalogChrome(false);if($("#sync-status")?.parentElement!==$("main"))$("#view").before($("#sync-status"));
    window.studyBrainrot?.workspace(null);
    window.studyNavMotion?.clear();
    const view=$("#view"),toolbar=$("#workspace-tools"),crumbs=$("#crumbs");
@@ -12180,6 +12595,12 @@ function draw(){
  const {chain,list,section,station,topic}=parseRoute(), ids=chain.map(x=>x.id);
  const depth=chain.length,current=chain.at(-1), crumbs=$("#crumbs"), path=$("#path"),view=$("#view");
  const workspace=depth===4, toolbar=$("#workspace-tools");
+ // Sync status lives inside the reserved header rather than floating onto a
+ // clinical control. On non-workspace routes return it to its original flow.
+ const syncStatus=$("#sync-status"),headerTools=document.querySelector("main>.top>.header-tools");
+ if(syncStatus&&workspace&&headerTools){if(syncStatus.parentElement!==headerTools)headerTools.prepend(syncStatus)}
+ else if(syncStatus&&syncStatus.parentElement!==$("main"))view.before(syncStatus);
+
  const design=workspace?null:hubInterface();
  hubRail(design,chain,depth);
  const catalogProfile=!workspace&&!design&&Boolean(libraryAccount);
@@ -12245,8 +12666,22 @@ function draw(){
  const selected=(section==="growth"&&growth)||(section==="leaderboard"&&leaderboard)||tabs.find(s=>s.id===section)||tabs[0];
  // Designed workspace breadcrumb is the actual year, course and reading route.
  const workspaceCrumb=el("div","design-study-crumb");
- workspaceCrumb.append(link("",chain.at(-2).name,pathURL(ids.slice(0,-1))),el("span","","/"),link("",current.name,pathURL([...ids,selected.id])),el("span","","/"),el("span","design-crumb-page",station?(selected.id==="mcq"?"Practice":selected.id==="osce"||selected.id==="ospe"?"Stations":selected.name):(selected.id==="mcq"?"Topics":selected.name)));
+ // Each ancestor is a real route, even on compact devices. The current
+ // course takes users back to its portal index, not to their active question.
+ const crumbLinks=[["Home","#/","University selection"],[chain[0].name.replace(/ University$/,""),pathURL(ids.slice(0,1)),"Program selection"],[chain[1].name,pathURL(ids.slice(0,2)),"Year selection"],[chain[2].name,pathURL(ids.slice(0,3)),"Block selection"],[current.name,pathURL([...ids,selected.id]),"Current block index"]];
+ crumbLinks.forEach(([label,href,title])=>{const a=link("design-crumb-link",label,href);a.title=title;workspaceCrumb.append(a);const sep=el("span","design-crumb-separator","/");sep.setAttribute("aria-hidden","true");workspaceCrumb.append(sep)});
+ workspaceCrumb.append(el("span","design-crumb-page",station?(selected.id==="mcq"?"Practice":selected.id==="osce"||selected.id==="ospe"?"Stations":selected.name):(selected.id==="mcq"?"Topics":selected.name)));
  workspaceCrumb.lastElementChild.setAttribute("aria-current","page");crumbs.replaceChildren(workspaceCrumb);
+ if(current.id==="imd"&&selected.id==="osce"){
+  const blockCrumb=workspaceCrumb.querySelector("a:last-of-type");
+  blockCrumb?.addEventListener("click",e=>{
+   const v=activeViewer;
+   if(location.hash===pathURL([...ids,"osce"])&&v?.frame?.isConnected&&v.mode==="osce"&&v.account===libraryAccount&&libraryAccount===accounts.identity()){
+    e.preventDefault();v.frame.contentWindow?.postMessage({type:"study-interface-action",channel:v.channel,action:"stations"},"*");
+   }
+  });
+ }
+
  const bankKey=visualQuiz&&selected.id==="ospe"?current.id+"-ospe":current.id;
  mobileQuestionRoute=selected.id==="mcq"||visualQuiz&&selected.id==="ospe";
  window.studyBrainrot?.workspace(mobileQuestionRoute?JSON.stringify([ids,libraryAccount]):null,syncStudyInsets);
@@ -12259,6 +12694,7 @@ function draw(){
    const a=link("tab",s.name,pathURL([...ids,s.id]));if(s===selected)a.setAttribute("aria-current","page");nav.append(a);
  });
  toolbar.append(back,name,nav);
+ if(selected.mode==="osce"&&current.id==="imd"&&window.studyFriendOsce){const friendLink=window.studyFriendOsce.startLink("imd");friendLink.classList.add("design-friend-osce");toolbar.append(friendLink)}
  if(libraryAccount&&mobileQuestionRoute&&!station&&window.studyMiniMock?.supports(bankKey)){const mini=window.studyMiniMock.createButton(bankKey);mini.classList.add("design-mini-mock");mini.setAttribute("aria-label","Share a 5-question mini-mock");toolbar.append(mini)}
 
  window.studyNavMotion?.render(nav,view,current.id,selected.id);
@@ -12267,17 +12703,17 @@ function draw(){
    blockName:current.name,yearName:chain.at(-2).name,homeHref:"#/",topicHref:pathURL([...ids,selected.id]),
    mcqHref:current.sections.some(s=>s.id==="mcq")?pathURL([...ids,"mcq"]):null,
    osceHref:current.sections.some(s=>s.id==="osce"||s.id==="ospe")?pathURL([...ids,current.sections.find(s=>s.id==="osce"||s.id==="ospe").id]):null,
-   legacyAction:current.id==="imd"&&selected.id==="mcq"?action=>{
+   legacyAction:current.id==="imd"&&["mcq","osce"].includes(selected.id)?action=>{
     const v=activeViewer;
-    if(v?.frame?.isConnected&&v.mode==="mcq"&&v.account===libraryAccount&&libraryAccount===accounts.identity())
-     v.frame.contentWindow?.postMessage({type:"study-interface-action",channel:v.channel,action},"*");
+    if(v?.frame?.isConnected&&v.mode===selected.id&&v.account===libraryAccount&&libraryAccount===accounts.identity())
+     v.frame.contentWindow?.postMessage({type:"study-interface-action",channel:v.channel,action:v.mode==="osce"?"stations":action},"*");
    }:null,
    selectedSection:selected.id,reviewHref:selected.id==="mcq"&&current.id!=="imd"?pathURL([...ids,"mcq","practice","missed"]):null,
    leaderboardHref:leaderboard?pathURL([...ids,"leaderboard"]):null,boardOpen:selected.id==="leaderboard",
    growthHref:growth?pathURL([...ids,"growth"]):null,growthOpen:selected.id==="growth",
    highlight:canHighlight?forwardQuestionHighlight:null,anki:current.id==="erp"&&selected.id==="ospe"&&!window.erpOspeEnabled?null:current.id==="imd"?openWorkspaceAnki:close=>window.ambMcq.openAnki(close,bankKey),ankiTitle:current.id==="imd"?null:"Anki · "+current.name+(selected.id==="ospe"&&visualQuiz?" OSPE":"")+" deck",onLayout:syncStudyInsets,brainrot:mobileQuestionRoute
  }:null);
- syncStudyInsets();
+ syncStudyInsets();requestAnimationFrame(syncStudyInsets);
  const pane=el("section","study-content");
  pane.setAttribute("aria-label",selected.title);
  if(!libraryAccount){
@@ -12320,7 +12756,6 @@ function draw(){
  }
  if(selected.mode==="osce"||selected.mode==="mcq"){
    const slot=el("div","viewer study-viewport");
-   if(selected.mode==="osce"&&current.id==="imd"&&window.studyFriendOsce)pane.append(window.studyFriendOsce.startLink("imd"));
    pane.append(slot);view.append(pane);
    const target=selected.mode==="mcq"&&["topic","question"].includes(station)&&/^[a-z0-9-]{1,80}$/.test(topic)?{kind:station,id:topic}:null;
    viewModule(slot,selected.mode,target);return;
