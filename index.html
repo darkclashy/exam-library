@@ -1921,7 +1921,7 @@ html[data-theme="minecraft"] body.library-home footer {
 .theme-picker-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:9px;margin:12px 0}
 .theme-picker-option{display:flex!important;align-items:center;justify-content:flex-start;gap:8px;text-align:left;background:var(--white);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:10px;min-height:54px;cursor:pointer;font:inherit;font-weight:700}
 .theme-picker-option[aria-pressed=true]{outline:2px solid var(--green);outline-offset:1px}
-.theme-picker-swatch{width:24px;height:24px;flex:none;border:1px solid currentColor;border-radius:4px;background:var(--swatch)}
+.theme-tile-art{width:32px;height:32px;flex:none;border-radius:5px;box-shadow:0 1px 3px #0003}
 #theme-editor{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
 .theme-editor-grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(155px,1fr))}
 .theme-editor-grid label{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px}.theme-editor-grid input[type=color]{height:36px;width:44px;padding:3px}
@@ -1972,6 +1972,9 @@ html[data-theme="minecraft"] body.library-home footer {
 
 #guest-theme-picker{display:none}body[data-library-access="guest"] #guest-theme-picker{display:inline-flex}
 body[data-library-access="guest"] #header-theme-slot,body[data-library-access="guest"] #header-minecraft-slot{display:none}
+
+/* Appearance choices live only inside the unified Themes menu. */
+#header-theme-slot,#header-minecraft-slot,#theme-toggle,#global-minecraft{display:none!important}
 
 .question-report-dialog{width:min(640px,calc(100% - 1.25rem));max-height:calc(100dvh - 2rem);overflow:auto;color:var(--ink);background:var(--white);border:1px solid var(--line);border-radius:14px;padding:clamp(.9rem,3vw,1.4rem)}
 .question-report-dialog .dialog-top h2{margin:0}
@@ -2098,11 +2101,10 @@ html[data-theme="minecraft"] :is(.tile-card,.osce-card){border-top-color:#9db95f
 <a class="brand" href="#/"><span class="brandmark" aria-hidden="true">✳</span><span>Exam Library<small>UNIVERSITY STUDY HUB</small></span></a>
 <div class="rail-caption">YOUR STUDY PATH</div><nav id="path" aria-label="Study path"></nav>
 <div id="rail-action-dock"><nav class="rail-actions" id="rail-actions" aria-label="Student tools">
-<div id="catalog-appearance" aria-label="Appearance" hidden></div>
+<button id="library-theme-picker" class="rail-action" type="button" aria-haspopup="dialog"><span aria-hidden="true">◈</span>Themes</button>
 <button class="rail-action" id="library-friends" type="button" hidden><svg class="study-tool-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 20v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM17 4a3 3 0 0 1 0 6m1 4a4 4 0 0 1 3 4v2"/></svg><span class="study-tool-label">Friends</span><span class="study-friend-badge" hidden></span></button>
 <button class="rail-action" id="library-pomodoro" type="button" aria-haspopup="dialog"><span aria-hidden="true">◷</span>Pomodoro timer</button>
 <div id="rail-shop"></div>
-<button id="library-theme-picker" class="rail-action" type="button" aria-haspopup="dialog"><span aria-hidden="true">◈</span>Themes</button>
 <button class="rail-action" id="settings-open" type="button"><span aria-hidden="true">⚙</span>Settings</button>
 </nav></div>
 <div class="rail-foot"><span></span> Student study project</div>
@@ -5832,7 +5834,19 @@ window.studyPresets=(()=>{
  dialog.innerHTML='<div class="dialog-top"><h2 id="theme-picker-title">Themes</h2><form method="dialog"><button class="button secondary">Close</button></form></div><p>Choose a look. Your study progress and content stay the same.</p><div class="theme-picker-options"></div><label><input type="checkbox" id="theme-motion"> Enable theme and navigation animations</label><section id="theme-editor" hidden><h3>Customize your workspace</h3><div class="theme-editor-grid"><label>Background <input type="color" data-custom="background"><input type="text" aria-label="background hex color" maxlength="7" data-hex="background"></label><label>Cards <input type="color" data-custom="card"><input type="text" aria-label="card hex color" maxlength="7" data-hex="card"></label><label>Sidebar <input type="color" data-custom="sidebar"><input type="text" aria-label="sidebar hex color" maxlength="7" data-hex="sidebar"></label><label>Accent <input type="color" data-custom="accent"><input type="text" aria-label="accent hex color" maxlength="7" data-hex="accent"></label><label>Card opacity <output></output><input type="range" min="0" max="100" data-custom="cardOpacity"></label><label>Sidebar opacity <output></output><input type="range" min="0" max="100" data-custom="sidebarOpacity"></label><label>Wallpaper tint <output></output><input type="range" min="0" max="100" data-custom="tint"></label><label class="theme-editor-wide"><input type="checkbox" id="theme-wire"> Show decorative wire pattern</label><label class="theme-editor-wide">Wallpaper image <input type="file" accept="image/png,image/jpeg,image/webp" id="theme-wallpaper"></label></div><div class="actions"><button type="button" class="button secondary" id="theme-clear-wallpaper">Remove wallpaper</button><button type="button" class="button secondary" id="theme-reset-custom">Reset custom theme</button></div><p id="theme-custom-status" role="status">Settings are saved on this browser.</p></section>';
  document.body.append(dialog);
  const $=s=>dialog.querySelector(s), status=msg=>$("#theme-custom-status").textContent=msg;
- const buttons=new Map();for(const [id,name,swatch] of names){const b=document.createElement("button");b.type="button";b.className="theme-picker-option";b.dataset.presetId=id;b.innerHTML='<span class="theme-picker-swatch" aria-hidden="true"></span>';b.firstChild.style.setProperty("--swatch",swatch);b.append(document.createTextNode(name));b.addEventListener("click",()=>{if(id==="jujutsu"&&motion()){dialog.close();choose(id,true)}else choose(id,false)});$(".theme-picker-options").append(b);buttons.set(id,b)}
+ // Small, self-contained illustration tiles; no external icon fonts or image requests.
+ const themeTileArt={
+  "original-light":'<rect width="28" height="28" rx="5" fill="#dbe9d0"/><circle cx="14" cy="14" r="5" fill="#e9ab40"/><path d="M14 3v4m0 14v4M3 14h4m14 0h4M6 6l3 3m10 10 3 3M22 6l-3 3M9 19l-3 3" stroke="#a66a20" stroke-width="1.7" stroke-linecap="round"/>',
+  "original-dark":'<rect width="28" height="28" rx="5" fill="#23364c"/><path d="M18 4a11 11 0 1 0 5 17A10 10 0 0 1 18 4Z" fill="#dce6f1"/><path d="M21 5v6m-3-3h6M8 4v4M6 6h4" stroke="#9baed0" stroke-width="1.3" stroke-linecap="round"/>',
+  minecraft:'<rect width="28" height="28" rx="5" fill="#263728"/><path d="m4 8 10-5 10 5-10 5Z" fill="#82bc57"/><path d="M4 8v12l10 5V13Z" fill="#90603c"/><path d="M14 13v12l10-5V8Z" fill="#654331"/><path d="m4 8 10 5v4L4 12Zm10 5 10-5v4l-10 5Z" fill="#579844"/><path d="m8 6 3 2 4-2 3 2 3-1M7 17l3 2m7-1 3-2" fill="none" stroke="#325b2b" stroke-width="1.6" opacity=".75"/>',
+  pokemon:'<rect width="28" height="28" rx="5" fill="#f2e4c6"/><circle cx="14" cy="14" r="10" fill="#fef9e9" stroke="#19222e" stroke-width="2"/><path d="M4 14a10 10 0 0 1 20 0Z" fill="#d94f55"/><path d="M4 14h20" stroke="#19222e" stroke-width="2.5"/><circle cx="14" cy="14" r="3.2" fill="#fff" stroke="#19222e" stroke-width="1.7"/>',
+  academia:'<rect width="28" height="28" rx="5" fill="#4b3428"/><path d="M4 6q5-2 10 2 5-4 10-2v16q-5-2-10 2-5-4-10-2Z" fill="#e7d0a0" stroke="#bd9354" stroke-width="1.2"/><path d="M14 8v15M7 11l4 1m-4 3 4 1m6-4 4-1m-4 5 4-1" fill="none" stroke="#785939" stroke-width="1.2" stroke-linecap="round"/>',
+  cyberpunk:'<rect width="28" height="28" rx="5" fill="#101831"/><path d="M8 3v5L3 8m17-5v5h5M3 20h5v5m12 0v-5h5M14 2v6m0 12v6M2 14h6m12 0h6" stroke="#68e6e6" stroke-width="1.5" fill="none"/><path d="M8 8h12v12H8Z" fill="#542967" stroke="#ff73c7" stroke-width="1.5"/><path d="m15 9-5 6h4l-1 4 5-6h-4Z" fill="#f7df75"/>',
+  jujutsu:'<rect width="28" height="28" rx="5" fill="#231c3d"/><path d="M3 6C11 4 9 21 20 22M25 6C17 4 19 21 8 22" fill="none" stroke="#ea6576" stroke-width="3" stroke-linecap="round"/><path d="M3 22C11 24 10 7 22 6M25 22C17 24 18 7 6 6" fill="none" stroke="#6e9dff" stroke-width="3" stroke-linecap="round"/><circle cx="14" cy="14" r="5" fill="#b38afb" stroke="#f1e7ff" stroke-width="1.5"/><circle cx="14" cy="14" r="2" fill="#fff"/>',
+  custom:'<rect width="28" height="28" rx="5" fill="#536076"/><path d="M14 4c-6 0-10 4-10 10 0 5 4 9 10 9 3 0 4-2 2-4-1-2 1-3 4-3 3 0 4-2 4-4 0-4-5-8-10-8Z" fill="#f3d6aa"/><circle cx="9" cy="11" r="2" fill="#d66c8c"/><circle cx="14" cy="8" r="2" fill="#698fca"/><circle cx="19" cy="11" r="2" fill="#77aa78"/><circle cx="9" cy="17" r="2" fill="#ad87ce"/>'
+ };
+ const tileIcon=id=>'<svg class="theme-tile-art" viewBox="0 0 28 28" aria-hidden="true" focusable="false">'+themeTileArt[id]+'</svg>';
+ const buttons=new Map();for(const [id,name,swatch] of names){const b=document.createElement("button");b.type="button";b.className="theme-picker-option";b.dataset.presetId=id;b.innerHTML=tileIcon(id);b.append(document.createTextNode(name));b.addEventListener("click",()=>{if(id==="jujutsu"&&motion()){dialog.close();choose(id,true)}else choose(id,false)});$(".theme-picker-options").append(b);buttons.set(id,b)}
  // Contrast is selected independently for each user's chosen palette. A dark
  // safety veil is used when text or clinical answer affordances could be lost.
  function rgb(s){return [1,3,5].map(i=>parseInt(s.slice(i,i+2),16))}
@@ -7890,6 +7904,7 @@ window.studySidebar=(()=>{
    catch(e){status.textContent=e?.message||"Anki is unavailable right now."}
    finally{anki.disabled=false}
   });
+  if(window.studyPresets?.bind)nav.append(window.studyPresets.bind(button("themes","Themes"),close));
   nav.append(friends);
   if(window.studyPomodoro){
    const timer=button("pomodoro","Pomodoro timer");
@@ -7902,8 +7917,6 @@ window.studySidebar=(()=>{
    growth.addEventListener("click",close);nav.append(growth);
   }
   if(config.brainrot&&window.studyBrainrot)nav.append(window.studyBrainrot.bind(button("brainrot","Brainrot"),close));
-  if(window.studyPresets?.bind)nav.append(window.studyPresets.bind(button("themes","Themes"),close));
-  if(window.studyTheme?.bindMinecraft)nav.append(window.studyTheme.bindMinecraft(button("minecraft","Minecraft"),close));
   nav.append(status);return nav
  }
  function render(view,config){
@@ -9916,18 +9929,14 @@ function parseRoute(){
  return {chain,list,section:chain.length===4?ids[4]:"",station:ids[5]||"",topic:ids[6]||""};
 }
 // Hold the controls even while replacing the current catalog route's hero.
-const catalogChromeControls={theme:$("#theme-toggle"),minecraft:$("#global-minecraft"),menu:$("#student-menu-open")};
+const catalogChromeControls={menu:$("#student-menu-open")};
 // Keep the same controls and listeners when the catalog row moves out of the way.
 function catalogChrome(active){
  document.body.classList.toggle("library-profile-flow",active);
  window.studyProfile?.placeQuickActions?.();
- const appearance=$("#catalog-appearance");
- if(appearance)appearance.hidden=!active;
  const move=(item,slot)=>{
   if(item&&slot&&item.parentElement!==slot)slot.append(item);
  };
- move(catalogChromeControls.theme,active?appearance:$("#header-theme-slot"));
- move(catalogChromeControls.minecraft,active?appearance:$("#header-minecraft-slot"));
  move(catalogChromeControls.menu,active?$("#profile-quick-actions"):$("#header-menu-slot"));
 }
 function draw(){
