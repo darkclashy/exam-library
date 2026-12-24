@@ -1143,7 +1143,7 @@ body[data-study-block="obgyn"] :is(.ob-wrap,.ambmc) :focus-visible{outline-color
 .study-highlight-action[aria-pressed="true"]{outline:2px solid currentColor;outline-offset:-3px}
 .study-highlight-action:focus-visible,.study-highlight-toggle:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 .study-highlight-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
-[data-highlightable-question]{user-select:text;-webkit-user-select:text}
+[data-highlightable-question],[data-highlightable-question] mark{user-select:text!important;-webkit-user-select:text!important}
 [data-highlight-mode="yellow"],[data-highlight-mode="red"]{cursor:text!important}
 [data-highlightable-question] mark.question-highlight-mark{background:#ffe085;color:#291e0f;border-radius:.15em;box-decoration-break:clone;-webkit-box-decoration-break:clone}
 [data-highlightable-question] mark.question-highlight-mark[data-highlight-color="red"]{background:#ffaca7;color:#321917}
@@ -6314,18 +6314,37 @@ window.questionHighlighter=(()=>{
   return n;
  };
  const validRange=(stem,range)=>Boolean(range&&!range.collapsed&&stem.contains(range.startContainer)&&stem.contains(range.endContainer)&&range.toString().trim());
+ // Convert native ranges (including those that span existing marks) to text offsets.
+ function offset(stem,node,index){
+  if(!node||!stem.contains(node))return null;
+  try{
+   const prefix=document.createRange();
+   prefix.selectNodeContents(stem);prefix.setEnd(node,index);
+   return prefix.toString().length;
+  }catch{return null}
+ }
  function selected(card){
   const selection=document.getSelection();
   if(!selection||selection.rangeCount!==1)return null;
   const range=selection.getRangeAt(0);
   if(!validRange(card.stem,range))return null;
-  const prefix=document.createRange();
-  prefix.selectNodeContents(card.stem);
-  prefix.setEnd(range.startContainer,range.startOffset);
-  const start=prefix.toString().length;
-  prefix.setEnd(range.endContainer,range.endOffset);
-  const end=prefix.toString().length;
-  return end>start?[start,end]:null;
+  const start=offset(card.stem,range.startContainer,range.startOffset);
+  const end=offset(card.stem,range.endContainer,range.endOffset);
+  return start!==null&&end!==null&&end>start?[start,end]:null;
+ }
+ // WebKit on an iPad with a hardware trackpad can fail to expose a completed
+ // native selection by pointerup. Only a real primary-button drag spanning
+ // valid caret positions within the current stem is eligible for this fallback.
+ function caret(card,e){
+  if(!Number.isFinite(e.clientX)||!Number.isFinite(e.clientY))return null;
+  const at=document.elementFromPoint?.(e.clientX,e.clientY);
+  if(at&&!card.stem.contains(at))return null;
+  try{
+   const pos=document.caretPositionFromPoint?.(e.clientX,e.clientY);
+   if(pos)return offset(card.stem,pos.offsetNode,pos.offset);
+   const r=document.caretRangeFromPoint?.(e.clientX,e.clientY);
+   return r?offset(card.stem,r.startContainer,r.startOffset):null;
+  }catch{return null}
  }
  function repaint(ranges,start,end,color){
   // Remove the selected intersection from each existing mark, and paint the
@@ -6373,7 +6392,8 @@ window.questionHighlighter=(()=>{
   if(active!==card||mode==="off"||!card.stem.isConnected)return;
   const selectedRange=selected(card),sel=document.getSelection();
   const hit=selectedRange||(pending&&(!sel||sel.isCollapsed)?card.pending:null);
-  if(!hit)return;
+  card.pending=null;
+  if(!hit||!card.stem.textContent.slice(hit[0],hit[1]).trim())return;
   const next=repaint(card.ranges,hit[0],hit[1],mode);
   card.pending=null;
   if(next.length>72)return;
@@ -6395,7 +6415,7 @@ window.questionHighlighter=(()=>{
   if(action==="mode"&&Object.hasOwn(palette,value)){
    mode=value;
    document.querySelectorAll(".study-highlighter").forEach(box=>toolbars.get(box)?.());
-   if(card){card.stem.dataset.highlightMode=mode;cancel(card);if(mode!=="off")commit(card,true);}
+   if(card){card.stem.dataset.highlightMode=mode;cancel(card);if(mode!=="off")commit(card,true);else{card.pending=null;card.drag=null;}}
   }else if(action==="clear"&&card){
    cancel(card);wipeSelection(card);card.pending=null;card.ranges=[];draw(card);
   }
@@ -6404,28 +6424,78 @@ window.questionHighlighter=(()=>{
   if(observer)return;
   observer=new MutationObserver(()=>{if(active&&!active.stem.isConnected)reset()});
   observer.observe(document.documentElement,{childList:true,subtree:true});
+  let touchRecently=0;
+  function schedule(card,delay=140,usePending=false){
+   cancel(card);
+   if(mode!=="off")card.timer=setTimeout(()=>{card.timer=null;commit(card,usePending)},delay);
+  }
+  function begin(e,type){
+   const card=active;
+   if(!card||!card.stem.isConnected||e.target.closest?.(".study-highlighter"))return;
+   if(type==="touch")touchRecently=Date.now();
+   if(e.isPrimary===false||(type!=="touch"&&e.button!==0))return;
+   if(card.drag&&e.type==="mousedown")return; // pointerdown already began it
+   cancel(card);card.pending=null;
+   if(!card.stem.contains(e.target)){card.drag=null;return}
+   card.drag={kind:type,id:e.pointerId,start:type==="touch"?null:caret(card,e),x:e.clientX,y:e.clientY};
+  }
+  function finish(e,compat=false){
+   const card=active,drag=card?.drag;
+   if(!drag||(!compat&&drag.id!=null&&e.pointerId!==drag.id))return;
+   if(compat&&drag.kind==="touch")return;
+   card.drag=null;
+   if(drag.kind==="touch")touchRecently=Date.now();
+   const hit=selected(card);
+   if(hit)card.pending=hit;
+   else if(drag.kind!=="touch"&&drag.start!==null&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>=5){
+    const end=caret(card,e);
+    if(end!==null&&end!==drag.start)card.pending=[Math.min(end,drag.start),Math.max(end,drag.start)];
+   }
+   // Wait for Safari's native selection to settle; mouseup and pointerup cannot
+   // both apply the same drag because the first release clears its state.
+   schedule(card,drag.kind==="touch"?420:140,drag.kind!=="touch");
+  }
   document.addEventListener("selectionchange",()=>{
    const card=active;
    if(!card||!card.stem.isConnected)return;
-   const hit=selected(card);cancel(card);
+   const hit=selected(card);
    if(hit){
     card.pending=hit;
-    if(mode!=="off"&&!card.drag)card.timer=setTimeout(()=>commit(card),420);
-   }else if(document.getSelection()?.isCollapsed===false)card.pending=null;
+    if(!card.drag)schedule(card,420,true);
+   }else if(document.getSelection()?.isCollapsed===false){
+    card.pending=null;cancel(card);
+   }else if(!card.drag&&!card.timer)card.pending=null;
   });
-  document.addEventListener("pointerdown",e=>{
+  document.addEventListener("pointerdown",e=>begin(e,e.pointerType||"mouse"),true);
+  document.addEventListener("pointerup",e=>finish(e),true);
+  document.addEventListener("mousedown",e=>{
+   if(Date.now()-touchRecently>650)begin(e,"mouse");
+  },true);
+  document.addEventListener("mouseup",e=>finish(e,true),true);
+  document.addEventListener("pointermove",e=>{
+   // A release off the content can omit pointerup; a subsequent mouse move
+   // with no button pressed must not leave selection processing stuck.
+   if(active?.drag&&active.drag.kind!=="touch"&&e.buttons===0)finish(e);
+  },true);
+  document.addEventListener("pointercancel",()=>{
+   const card=active;if(!card?.drag)return;
+   card.drag=null;card.pending=null;cancel(card);
+   if(selected(card))schedule(card,420,false);
+  },true);
+  document.addEventListener("keyup",e=>{
    const card=active;
-   if(!card)return;
-   if(e.target.closest?.(".study-highlighter"))return;
-   card.drag=card.stem.contains(e.target);card.pending=null;cancel(card);
+   if(card&&!card.drag&&(e.shiftKey||e.key==="Shift")&&selected(card))schedule(card,420,true);
+  },true);
+  window.addEventListener?.("blur",()=>{
+   if(active){
+    const card=active,hit=selected(card);
+    // Preserve a completed native selection when focus moves to the parent
+    // iframe toolbar; abandon only an unfinished drag.
+    if(card.drag)card.pending=hit;else if(hit)card.pending=hit;
+    card.drag=null;cancel(card);
+   }
   });
-  document.addEventListener("pointerup",e=>{
-   const card=active;if(!card||!card.drag)return;
-   card.drag=false;cancel(card);
-   if(mode!=="off"&&e.pointerType!=="touch")card.timer=setTimeout(()=>commit(card),0);
-   else if(mode!=="off")card.timer=setTimeout(()=>commit(card),420);
-  });
-  document.addEventListener("pointercancel",()=>{if(active)active.drag=false});
+
  }
  function attach(stem,scope,key){
   if(!stem?.parentElement)return;
@@ -6434,7 +6504,7 @@ window.questionHighlighter=(()=>{
   if(previous?.stem===stem&&same)return;
   const ranges=same?previous.ranges:[];
   reset();
-  const card={stem,scope,key,ranges,pending:null,drag:false,timer:null};
+  const card={stem,scope,key,ranges,pending:null,drag:null,timer:null};
   active=card;stem.setAttribute("data-highlightable-question","");stem.dataset.highlightMode=mode;
   if(ranges.length)draw(card);
  }
@@ -6469,7 +6539,7 @@ window.questionHighlighter=(()=>{
   box.addEventListener("keydown",e=>{if(e.key==="Escape"&&box.open){e.preventDefault();box.open=false;summary.focus({preventScroll:true});}});
   box.addEventListener("focusout",e=>{if(e.relatedTarget&&!box.contains(e.relatedTarget))box.open=false;});
   box.addEventListener("pointerdown",e=>{
-   if(e.target.closest?.("button[data-tint], .study-highlight-action")&&e.pointerType==="mouse")e.preventDefault();
+   if(e.target.closest?.("button[data-tint], .study-highlight-action")&&e.pointerType!=="touch"&&e.button===0)e.preventDefault();
   });
   box.append(summary,menu,status);toolbars.set(box,paint);paint();return box;
  }
